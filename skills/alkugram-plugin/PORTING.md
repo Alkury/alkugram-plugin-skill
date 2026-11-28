@@ -44,6 +44,12 @@ cleanest port: same behaviour, and the JS API has `onIncoming`, `ui.confirm`, `u
 
 ## 3. What can't be ported, and what to offer instead
 
+**Drawing over the client first goes to `alkugram_ui`.** A plugin that draws snow, confetti, hearts or a colour
+overlay on Android views ports to `set_particles`, `set_festive` or `set_screen_filter`; one that flips client
+toggles (hide stories, seconds in time, tab order) ports to `set_options`. Keep the original settings keys and map them
+to the new values, as `examples/atmospheric_snow_ios.plugin` does for the exteraGram NewYear Interface plugin.
+
+
 - **Method hooks on client classes** (`hook_utils`, Xposed-style `before`/`after` hooks, `find_class`): there is no
   equivalent. Offer what the plugin's hook achieved through the API: a send hook, a menu action, a request.
 - **Request and update hooks** (rewriting outgoing requests, hiding typing, blocking read receipts): not available.

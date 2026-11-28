@@ -8,7 +8,15 @@ Write [AlkuGram](https://t.me/alkugram) plugins with an AI assistant.
   the API it holds `CLIENT_FEATURES.md` (everything the client already does natively, with the settings path on iOS
   and Android) and `PORTING.md` (moving exteraGram / Android plugins to AlkuGram), so the assistant needs no client
   source code.
-- **`examples/`**: working plugins, including *Keep Reply*, which keeps the reply bar after sending in groups.
+- **`examples/`**: working plugins: *Keep Reply* keeps the reply bar after sending in groups; *NewYear Interface*
+  (`atmospheric_snow_ios.plugin`) and *Interface Lab* show the `alkugram_ui` interface effects.
+
+## What's new for plugins
+
+| Client | Build | Added |
+|---|---|---|
+| iPhone | 281 | `alkugram_ui`: particles and emoji rain, screen filter, NewYear snow and decorations, client options while the plugin runs. A turned-off or deleted plugin's timers, callbacks, menu items, settings and looks are removed at once. |
+| Android | current | `.plugin` (pocketpy) and `.js` (QuickJS, `async`/`await`) plugins with the same API as iPhone, safety check, keep-reply. `alkugram_ui` is being ported. |
 
 ## Using it with any AI chat
 

@@ -67,9 +67,11 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 - **Python hooks:** only `on_send_message_hook` and `MESSAGE_CONTEXT_MENU` items fire. Other menus,
   request/update hooks and `on_app_event` never do. For incoming messages, write JS (`onIncoming`).
 - **Python syntax:** no `try/finally`. The send hooks get 2 seconds; `requests` blocks.
-- **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. Interface ideas,
-  such as snow, new buttons or layouts, need a native feature. Check `CLIENT_FEATURES.md`, and otherwise suggest
-  asking the developers via @AlkuHelperbot.
+- **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. Python plugins can
+  change the look only through `alkugram_ui` (iPhone 281+, Android being ported): particles and emoji rain, a screen
+  tint/vignette/grain, the NewYear snow and decorations, and client options while the plugin runs (see
+  `PLUGIN_API.md`). Always import it inside `try/except`. Anything else (new buttons, layouts, wallpapers) needs a
+  native feature: check `CLIENT_FEATURES.md`, and otherwise suggest asking the developers via @AlkuHelperbot.
 - **Replies:**
   - in `onOutgoing`, `chat.replyToId` is the id of the message being answered (missing when there is none); in
     Python it is `params.replyToMsg`;

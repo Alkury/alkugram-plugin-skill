@@ -248,8 +248,8 @@ class ReplyKeeper(BasePlugin):
 - **Menus other than the message menu:** `DRAWER_MENU`, `MAIN_MENU`, `CHAT_ACTION_MENU` and `PROFILE_ACTION_MENU`
   register without an error but appear nowhere.
 - **`on_app_event`:** never called.
-- **Custom UI:** no views, no dialogs built from Android classes, no drawing, no changes to the client's screens. Use
-  settings rows and toasts instead.
+- **Custom UI:** no views, no dialogs built from Android classes, no drawing of your own. Use settings rows and toasts,
+  and change the client's look only through `alkugram_ui` (below).
 - **Python language:** these are unavailable:
   - `try/finally`: use `try/except`;
   - `async`/`await`;
@@ -257,6 +257,60 @@ class ReplyKeeper(BasePlugin):
   - file writes.
 - **Blocking:** `requests` and `time.sleep` block the plugin thread, which the send hook shares. Do network work from
   a menu item or a `Timer`, not inside `on_send_message_hook`.
+
+
+### Changing the interface: `alkugram_ui`
+
+A plugin cannot draw on the client's screens itself, but it can turn on looks the client draws natively and pass them
+settings. Nothing is stored: everything a plugin turns on goes away when it is turned off or deleted, or when the app
+relaunches, even if `on_plugin_unload` forgets to undo it. Colours are `"#RRGGBB"`, `"#AARRGGBB"` or `0xRRGGBB`.
+
+| Platform | Status |
+|---|---|
+| iPhone | build 281 and later |
+| Android | being ported; until then `import alkugram_ui` fails, so wrap it in `try/except` |
+
+```python
+try:
+    import alkugram_ui
+except Exception:
+    alkugram_ui = None
+```
+
+- **Particles:** `set_particles(kind="hearts", emoji=None, count=40, speed=1.0, size=1.0, opacity=0.9, colors=None,
+  wind=0.0, rise=False, spin=True, area=0)` and `clear_particles()`.
+  - `kind`: `snow`, `hearts`, `stars`, `confetti`, `leaves`, `petals`, `bubbles`, `sparkles` or `emoji`.
+  - `emoji="🎃👻"` picks one emoji per particle and implies `kind="emoji"`.
+  - `count` is 1–200; `speed` and `size` are multipliers; `opacity` is 0–1; `colors` replaces the kind's own colours.
+  - `wind` is sideways drift in points per second; `rise=True` floats them up instead of down.
+  - `area`: 0 everywhere, 1 chats only, 2 chats and the chat list.
+- **Screen filter:** `set_screen_filter(tint=None, tint_alpha=None, vignette=0.0, grain=0.0)` and
+  `clear_screen_filter()`. A tint (0–0.8 alpha, 0.15 by default), a vignette (0–1) and film grain (0–1) over the whole
+  interface. Touches pass through.
+- **NewYear Interface:** `set_festive(values)` and `clear_festive()`. Falling snow plus garlands, snow caps, icicles and
+  frost on the tab bar, glass buttons, input field, profile buttons and avatar. The value keys and their meaning are
+  those of the `atmospheric_snow` plugin: `snow_enabled`, `snow_area`, `navbar_enabled`, `glass_pills_enabled`,
+  `profile_enabled`, `decor_style`, `garland_palette`, `active_glow`, `density`, `speed`, `wind`, `snow_style`,
+  `snow_size`, `snow_opacity`, `snow_color`.
+- **Client options while the plugin runs:** `set_options(dict)` and `clear_options()`. The user's own settings stay
+  as they are and come back when the plugin goes away. Only one plugin's options apply at a time: the last
+  `set_options` call wins.
+  - On/off options: `hide_stories`, `hide_group_avatars`, `unread_count_on_avatars`, `show_seconds`,
+    `show_message_ids`, `show_deleted_mark`, `dim_deleted`, `show_edited_mark`, `hide_tab_bar_search`,
+    `hide_wallet`, `island_caption`, `disable_bot_widgets`.
+  - Numbers: `island_style`, `unread_button_mode` (0 everywhere, 1 private chats, 2 groups and channels, 3 nowhere),
+    `long_text_mode`.
+  - `tab_bar_items`: a list of `"chats"`, `"contacts"`, `"calls"`, `"settings"`, `"news"` or `"p:<peer id>"`.
+- **`clear_all()`** turns everything above off. **`is_available()`** returns `True`.
+- **What does not exist yet:** the accent colour, chat wallpaper, tab icons and dialogs with buttons. Ask for them as
+  client features.
+
+### Lifecycle guarantees (iPhone 280+)
+
+- Timers (`run_on_queue`, `run_on_ui_thread`, `threading.Timer`) and `send_request` callbacks belong to the plugin
+  that started them. Turning the plugin off or deleting it cancels them, and queued ones never run.
+- A deleted plugin's settings are removed, and a settings page left open cannot write them back. Its menu items stop
+  working at once.
 
 ---
 

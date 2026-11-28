@@ -4,7 +4,10 @@ Write [AlkuGram](https://t.me/alkugram) plugins with an AI assistant.
 
 - **`PLUGIN_API.md`**: the full plugin API for JavaScript (`.js`) and exteraGram-style Python (`.plugin`) plugins on
   iPhone and Android (one API, the same file runs on both). Give it to ChatGPT, Claude, Gemini or any other assistant together with your task.
-- **`skills/alkugram-plugin/`**: a ready skill for Claude Code and other agents that support `SKILL.md`.
+- **`skills/alkugram-plugin/`**: a ready skill for Claude Code and other agents that support `SKILL.md`. Next to
+  the API it holds `CLIENT_FEATURES.md` (everything the client already does natively, with the settings path on iOS
+  and Android) and `PORTING.md` (moving exteraGram / Android plugins to AlkuGram), so the assistant needs no client
+  source code.
 - **`examples/`**: working plugins, including *Keep Reply*, which keeps the reply bar after sending in groups.
 
 ## Using it with any AI chat
@@ -15,6 +18,12 @@ Write [AlkuGram](https://t.me/alkugram) plugins with an AI assistant.
 3. Install it in AlkuGram in one of two ways:
    - **AlkuGram Settings ▸ Plugins ▸ From File**;
    - send the file to Saved Messages, touch and hold it, then tap **Install Plugin**.
+
+## Porting an exteraGram or Android plugin
+
+Give the assistant the plugin together with `PLUGIN_API.md` and `PORTING.md` and ask it to “port this to AlkuGram”.
+It tells you what carries over, what it rewrites and what can't work without a native feature, then writes a file
+that runs on both iPhone and Android.
 
 ## Using it with Claude Code
 
@@ -38,3 +47,5 @@ A plugin written to `PLUGIN_API.md`'s rules installs without a warning. The chec
 install only plugins you trust.
 
 The @AlkuHelperbot bot sends these files with `/plugins`.
+
+`CLIENT_FEATURES.md` is generated from the bot's feature catalog: `python3 tools/gen_client_features.py <bot dir>`.

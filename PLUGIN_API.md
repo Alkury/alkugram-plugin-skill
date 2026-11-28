@@ -1,21 +1,26 @@
 # AlkuGram Plugin API (iOS and Android)
 
 This is the reference for writing AlkuGram plugins, for people and for AI agents (ChatGPT, Claude and others): give
-this file to the assistant together with your task. iPhone and Android run the same API, so one plugin file works on
-both. AlkuGram runs two kinds of plugin:
+this file to the assistant together with your task. It describes everything a plugin can use, so no client source
+code is needed. iPhone and Android run the same API, so one plugin file works on both.
+
+AlkuGram runs two kinds of plugin:
 
 | Kind | File | Runs in | Best for |
 | --- | --- | --- | --- |
-| **JavaScript** | `name.js` with a `// @name …` header | JavaScriptCore (iPhone) or QuickJS (Android), one isolated context per plugin | new plugins, simplest API |
-| **Python (exteraGram format)** | `name.plugin` with `__id__`, `__name__`, `class …(BasePlugin)` | AlkuGram's embedded Python | porting exteraGram plugins |
+| **JavaScript** | `name.js` with a `// @name …` header | JavaScriptCore (iPhone) or QuickJS (Android), one isolated context per plugin; `async`/`await` and Promises work | new plugins, simplest API |
+| **Python (exteraGram format)** | `name.plugin` with `__id__`, `__name__`, `class …(BasePlugin)` | AlkuGram's embedded Python (pocketpy, a Python 3 subset), one shared interpreter | porting exteraGram plugins |
 
 **Installing:** Settings ▸ AlkuGram ▸ Plugins ▸ “From File” or “From Clipboard”. You can also touch and hold a `.js` or
-`.plugin` file in a chat and pick “Install Plugin”.
+`.plugin` file in a chat and pick “Install Plugin”. In that list, each plugin can be switched off, opened for its
+settings, or deleted.
 
-**Safety check:** before every install, AlkuGram reads the code. It warns about things such as deleting the account,
-sessions, the password, payments, sending data to bots or webhooks, hidden code (`eval`, base64), and in Python,
-modules like `subprocess`, `socket` and `os`. Plugins that do none of this install without a prompt. If a plugin
-legitimately needs one of these, say so in its `@description`.
+**Safety check:** before every install, AlkuGram reads the code and shows a report (section 4). Plugins that do none
+of the flagged things install without a prompt.
+
+Related files:
+- `CLIENT_FEATURES.md`: what the client already does natively.
+- `PORTING.md`: moving exteraGram and Android plugins to AlkuGram.
 
 ---
 
@@ -31,36 +36,42 @@ legitimately needs one of these, say so in its `@description`.
 // @author your_name
 ```
 
-The first 40 lines are read. Only `@name` is required; `@id` decides the file name, so a new version with the same
+The first 40 lines are read. Only `@name` is required. `@id` sets the file name, so a new version with the same
 `@id` replaces the old one.
 
 ### Chat and message ids
 
-- `chat.id`, `message.chatId` and `fromId` use AlkuGram's internal peer id (a 64-bit number), **not** the Bot API
-  `-100…` id.
-- Pass these ids back unchanged to `sendMessage`, `react`, `setKeepReply` and `setInputText`.
-- `sendRequest` takes `peer` as that same number and builds the input peer itself.
+- **Internal ids.** `chat.id`, `message.chatId` and `fromId` are AlkuGram's internal peer id (a 64-bit number),
+  **not** the Bot API `-100…` id. Treat it as opaque.
+- **Passing them back.** Give these ids unchanged to `sendMessage`, `react`, `setKeepReply` and `setInputText`.
+- **`sendRequest`.** It takes `peer` as that same number and builds the input peer itself.
+- **Chat type.** Use `chat.type` (`private` / `group` / `channel` / `secret`) or `message.isPrivate` to tell chats
+  apart.
 
 ### Hooks
 
 ```js
 // Before a text message is sent. Return a string (replace), false (cancel), anything else (keep),
-// or a Promise of one of these (awaited up to `timeout` ms, max 60000; on failure the text goes back
-// into the composer).
+// or a Promise of one of these (awaited up to `timeout` ms, 1000–60000, default 15000; on failure or timeout the
+// text goes back into the composer and nothing is sent).
 AlkuGram.onOutgoing(function (text, chat) {
   // chat = { id, title, type: "private" | "group" | "channel" | "secret", replyToId? }
   // chat.keepReply = true;   // keep the reply bar above the composer after this message is sent
   return text;
 }, { timeout: 15000 });
 
-// Each incoming message (also while the chat is closed).
+// Each incoming message, also while the chat is closed.
 AlkuGram.onIncoming(function (message) {
-  // message = { id, chatId, text, outgoing, date, chatTitle, isPrivate, fromId, fromName }
+  // message = { id, chatId, text, outgoing, date, chatTitle, isPrivate, fromId?, fromName? }
 });
 
-// An item in the message context menu (touch and hold a message).
-AlkuGram.addMessageAction("Translate", function (message) { /* same message object */ });
+// An item in the message context menu (touch and hold a message). Same message object.
+AlkuGram.addMessageAction("Translate", function (message) { /* … */ });
 ```
+
+`onOutgoing` sees the text typed in the composer. It does not see stickers, voice messages or forwards. When several
+plugins register it, they run one after another in install order, and each one gets the text the previous one
+returned.
 
 ### Actions
 
@@ -75,19 +86,24 @@ AlkuGram.addMessageAction("Translate", function (message) { /* same message obje
 | `AlkuGram.toast(text)` | a toast at the bottom of the screen |
 | `AlkuGram.notify(title, text)` | a local notification |
 | `AlkuGram.copy(text)` | copies to the clipboard |
-| `AlkuGram.storage.get(key)` / `.set(key, value)` | per-plugin storage; it lasts until the plugin is deleted |
+| `AlkuGram.storage.get(key)` / `.set(key, value)` | per-plugin storage of JSON values; it lasts until the plugin is deleted |
 | `AlkuGram.getSetting(key, default)` / `AlkuGram.setSetting(key, value)` | values from the settings page (same storage) |
-| `fetch(url, {method, headers, body, timeout})` | HTTP; `body` objects are sent as JSON; `res.text()`, `res.json()` |
+| `AlkuGram.log(...)`, `console.log(...)` | the app log |
+| `fetch(url, {method, headers, body, timeout})` | HTTP(S). A `body` object is sent as JSON. The response has `status`, `ok`, `url`, `headers.get()`, `text()` and `json()` |
 | `setTimeout`, `clearTimeout`, `sleep(ms)` | timers; `sleep` returns a Promise |
-| `console.log(...)` | goes to the app log |
 
-`sendRequest` takes TL objects as JSON, with `_` set to the method name:
+`sendRequest` takes TL objects as JSON. Set `_` to the method name and name the fields as in the TL schema
+(core.telegram.org/methods). Constructors inside the request also use `_`:
 
 ```js
 AlkuGram.sendRequest({ _: "messages.sendMessage", peer: chat.id, message: "hi", random_id: Date.now() },
   function (result, error) { if (error) AlkuGram.toast(error.text || String(error)); });
 // or: AlkuGram.sendRequest("messages.getHistory", { peer: chat.id, limit: 10 }, cb)
+// entities: { _: "messages.sendMessage", …, entities: [{ _: "messageEntityBold", offset: 0, length: 2 }] }
 ```
+
+Results come back as JSON objects in the same shape, with `result._` set to the constructor name. Errors look like
+`{ code, text }`, for example `FLOOD_WAIT_5`.
 
 ### Settings page and UI
 
@@ -96,19 +112,23 @@ AlkuGram.settings([            // or a function returning rows, re-run each time
   { type: "header", text: "General" },
   { type: "switch", key: "enabled", text: "Enabled", default: true },
   { type: "input", key: "prefix", text: "Prefix", default: "." },
-  { type: "selector", key: "mode", text: "Mode", items: ["A", "B"], default: 0 },
+  { type: "selector", key: "mode", text: "Mode", items: ["A", "B"], default: 0 },   // value = index
   { type: "text", text: "Open menu", onClick: function () { AlkuGram.ui.openMenu("Menu", rows); } },
   { type: "divider", text: "A footnote under the section" }
 ]);
+AlkuGram.ui.openSettings();                                   // opens this plugin's settings page
+AlkuGram.ui.openMenu("Title", rowsOrFunction);                // a sub-page with the same row types
 await AlkuGram.ui.alert("Title", "Text");
-const ok = await AlkuGram.ui.confirm("Title", "Text");      // true / false
+const ok = await AlkuGram.ui.confirm("Title", "Text");       // true / false
 const value = await AlkuGram.ui.prompt("Title", "Hint", "initial");  // string or null
 ```
 
-### Not available
+### Not available in JavaScript
 
-There is no file system, no access to other accounts or keys, no DOM, and no `require`/`import`. `fetch` is the only
-network API.
+- **No local or browser APIs:** no file system, no DOM, no `require`/`import`.
+- **Network:** `fetch` is the only network API. There is no `XMLHttpRequest` and no WebSocket.
+- **Client data:** no access to other accounts, keys or the client's own settings.
+- **Client screens:** a plugin can't draw custom UI or change the client's screens.
 
 ---
 
@@ -124,7 +144,7 @@ __min_version__ = "11.12.0"
 
 from base_plugin import BasePlugin, HookResult, HookStrategy, MenuItemData, MenuItemType
 from ui.settings import Header, Switch, Input, Selector, Text, Divider
-from client_utils import send_request, send_message, send_text, set_keep_reply, get_last_fragment
+from client_utils import send_request, send_text, set_keep_reply
 from ui.bulletin import BulletinHelper
 
 class ReplyKeeper(BasePlugin):
@@ -135,49 +155,145 @@ class ReplyKeeper(BasePlugin):
         return [Header(text="General"), Switch(key="enabled", text="Enabled", default=True)]
 
     def on_send_message_hook(self, account, params):
-        # params.peer (dialog id, Bot API style), params.message, params.replyToMsg (MessageObject or None)
         if self.get_setting("enabled", True) and params.replyToMsg is not None:
             params.keep_reply = True       # AlkuGram: keep the reply bar after this send
             return HookResult(strategy=HookStrategy.MODIFY, params=params)
         return HookResult()
 ```
 
-**Supported:**
-- **Lifecycle:** `on_plugin_load`, `on_plugin_unload`, `create_settings`.
-- **Settings and logging:** `get_setting` / `set_setting`, `self.log`.
-- **Send hook:** `add_on_send_message_hook` with `on_send_message_hook`. Strategies: `CANCEL`, `MODIFY`,
-  `MODIFY_FINAL`. Change `params.message`; set `params.keep_reply = True` to keep the reply bar.
-- **Menus:** `add_menu_item(MenuItemData(menu_type=MenuItemType.MESSAGE_CONTEXT_MENU, text=…, on_click=fn))`. `fn`
-  gets `{"message": MessageObject, "dialog_id": …}`.
-- **`client_utils`:** `send_request(TL object or {"_": "method", …}, callback)`, `send_text(peer, text, reply)`,
-  `send_message({"peer":…, "message":…})`, `edit_message`, `set_keep_reply(peer, True/False)`,
-  `get_messages_controller()`.
-- **Other modules:** `BulletinHelper.show_info/show_success/show_error`, `requests` (get/post), `threading.Thread`
-  and `Timer`, `re`, `json`, `html`.
+### What works
 
-**Not supported (iPhone and Android alike):**
-- **exteraGram's Java bridge:** any `android.*`, `java` classes through `jclass` / `dynamic_proxy`, `hook_utils`, the
-  `org.telegram.ui` / `org.telegram.messenger` classes, and `add_hook` / `pre_request_hook`. AlkuGram's Python has
-  no Java bridge, on Android too.
-- **Python features:** `try/finally` is not supported yet; use `try/except`.
+**`base_plugin`**
+- **`BasePlugin` methods:**
+  - lifecycle: `on_plugin_load`, `on_plugin_unload`, `create_settings`;
+  - settings: `get_setting(key, default)`, `set_setting(key, value)`, `export_settings()`, `import_settings(dict)`;
+  - logging: `log(text)` and `self.logger.info/warning/error`;
+  - hooks and menus: `add_on_send_message_hook(priority=0)`, `add_menu_item(MenuItemData)` (returns an id) and
+    `remove_menu_item(id)`.
+- **`on_send_message_hook(account, params)`:**
+  - **Fields:** `params.message` (text); `params.peer` (dialog id, Bot API style: `-100…` for channels);
+    `params.replyToMsg` (`MessageObject` or `None`); `params.keep_reply`.
+  - **Return:** `HookResult(strategy=…, params=params)`. `CANCEL` stops the send. `MODIFY` sends
+    `params.message`. `MODIFY_FINAL` does the same and also skips lower-priority hooks. `HookResult()` or `DEFAULT`
+    changes nothing.
+  - **Timeout:** the hooks get 2 seconds in total.
+- **`MenuItemData(menu_type=MenuItemType.MESSAGE_CONTEXT_MENU, text=…, on_click=fn, subtext=…, priority=…)`:**
+  - **`fn`** receives `{"message": MessageObject, "dialog_id": …}`.
+  - **`MessageObject` fields:** `messageText`; `messageOwner.id`, `.message`, `.date`, `.out`, `.from_id`, `.peer_id`
+    (`user_id` / `chat_id` / `channel_id`).
+  - **`MessageObject` methods:** `getId()`, `getDialogId()`, `getSenderId()`, `isOut()`.
+
+**`ui.settings`**
+- **Rows:**
+  - `Header(text)`;
+  - `Divider(text)`;
+  - `Text(text, subtext, accent, red, on_click)`;
+  - `Switch(key, text, default, subtext, on_change)`;
+  - `Input(key, text, default, subtext, on_change)`;
+  - `EditText(key, hint, default, on_change)`;
+  - `Selector(key, text, items, default, on_change)` (the value is an index).
+- **Callbacks:** `on_change` receives the new value. `on_click` receives one argument (`None`).
+
+**`ui.bulletin.BulletinHelper`**
+- **Methods:** `show_info`, `show_error`, `show_success`, `show_simple`, `show_two_line`, `show_with_button`,
+  `show_undo`, `show_copied_to_clipboard`, `show_link_copied`.
+- **Behaviour:** all of them show a toast. `show_undo` runs `on_action` after 3 s.
+
+**`client_utils`**
+- **Requests:** `send_request(request, callback)` returns a token; `cancel_request(token)` cancels it. `request` is a
+  `TLRPC.TL_…` object or a dict `{"_": "messages.getHistory", …}`. The callback is `callback(response, error)`.
+- **`send_text(peer, text, replyToMsg=None, parse_mode="html")`:** HTML supports `b strong i em u ins s strike del
+  code pre tg-spoiler blockquote a` and `br`. `<a href="tg://user?id=…">` mentions a user.
+- **Other message calls:** `send_message({"peer":…, "message":…, "replyToMsg":…})`,
+  `edit_message(message_obj, text, parse_mode=…)`, `set_keep_reply(peer, True/False)`.
+- **`run_on_queue(fn, queue=None, delay_ms=0)`:** queue names are accepted, but everything runs on the plugin
+  queue.
+- **Android-style accessors:**
+  - `get_last_fragment()`: `getDialogId()`;
+  - `get_account_instance()`;
+  - `get_messages_controller()`: `getUser`, `getChat`, `getUserOrChat`, `getInputPeer`, `getInputUser`,
+    `getInputChannel`;
+  - `get_user_config()`: `getCurrentUser`, `getClientUserId`;
+  - `get_connections_manager()`: `sendRequest`, `cancelRequest`.
+
+**`org.telegram.tgnet.TLRPC`**
+- **Objects:** any `TLRPC.TL_<method or constructor>()` from the current layer. Fields are named as in Android's Java
+  classes (snake_case).
+- **Values:** unset fields read as `None`. Vectors are `JList` (`size()`, `get(i)`, `add()`, iteration).
+- **Replies:** responses come back as the same objects, and errors as `TL_error` (`code`, `text`).
+
+**Other modules**
+- **`requests`:** `get`, `post`, `request`; the response has `status_code`, `text`, `json()` and `headers`. Calls are
+  synchronous.
+- **`threading`:** `Thread`, `Timer`, `Lock`. Tasks are queued on the plugin thread, not run in parallel.
+- **`android_utils`:** `log`, `run_on_ui_thread`, `copy_to_clipboard`.
+- **`markdown_utils.parse_markdown`:** returns the text, with no entities.
+- **Standard modules:** `html.escape/unescape`, `re`, `json`, `time`, `random`, `math`.
+- **Java stand-ins:** `java.lang` / `java.util` (`Integer`, `Long`, `String`, `ArrayList`, `HashMap`,
+  `System.currentTimeMillis()`), plus `jint`, `jlong`, `jstr`.
+
+### What does not work (iPhone and Android alike)
+
+- **The Java bridge:**
+  - real Android classes (`android.*`, `androidx.*`, `org.telegram.ui.*`, and `org.telegram.messenger.*` beyond the
+    shims above);
+  - `jclass(...)`, `dynamic_proxy(...)`;
+  - `hook_utils` (`find_class`, method hooks);
+  - `com.exteragram.*`.
+
+  Importing any of them fails with an error that names the module.
+- **Request and update hooks:**
+  - `add_hook`, `pre_request_hook`, `post_request_hook`, `on_update_hook` and `on_updates_hook` never fire.
+  - Python has no incoming-message hook; use a JS plugin with `onIncoming`.
+- **Menus other than the message menu:** `DRAWER_MENU`, `MAIN_MENU`, `CHAT_ACTION_MENU` and `PROFILE_ACTION_MENU`
+  register without an error but appear nowhere.
+- **`on_app_event`:** never called.
+- **Custom UI:** no views, no dialogs built from Android classes, no drawing, no changes to the client's screens. Use
+  settings rows and toasts instead.
+- **Python language:** these are unavailable:
+  - `try/finally`: use `try/except`;
+  - `async`/`await`;
+  - `subprocess`, `socket`, `ctypes`, `shutil`, `os.system`;
+  - file writes.
+- **Blocking:** `requests` and `time.sleep` block the plugin thread, which the send hook shares. Do network work from
+  a menu item or a `Timer`, not inside `on_send_message_hook`.
 
 ---
 
 ## 3. Rules for AI agents writing a plugin
 
-1. Prefer **JavaScript** unless the user asks for an exteraGram `.plugin`.
-2. Output **one complete file** with the header. Don't leave placeholders like `YOUR_TOKEN`; put user-specific
-   values on the settings page.
-3. Only call APIs listed above. Don't invent methods. For Telegram API calls, use real TL method names from
-   core.telegram.org/methods.
-4. Don't use `eval`, `new Function`, base64-packed code, minified lines, hard-coded bot tokens or webhook URLs. The
-   safety check flags all of these, and users are told the plugin may be dangerous.
-5. Catch errors and show them with `AlkuGram.toast` (JS) or `BulletinHelper.show_error` (Python). Don't fail silently.
-6. Keep `onOutgoing` fast: it runs while the user waits for the message to go out. For network work, return a Promise
-   and set a timeout.
-7. Explain in `@description` what the plugin does, especially when it uses the network or account methods.
+1. **Check the client first.** Read `CLIENT_FEATURES.md`. If the client already does the task, say where to find it,
+   and write a plugin only for what is left.
+2. **Pick JavaScript** unless the user asks for an exteraGram `.plugin` or is porting one.
+3. **Output one complete file** with the header. No placeholders like `YOUR_TOKEN`: put user-specific values on the
+   settings page.
+4. **Only call APIs listed above.** Don't invent methods. For Telegram API calls, use real TL method names and
+   fields.
+5. **Avoid flagged patterns:** `eval`, `new Function`, base64-packed code, minified lines, hard-coded bot tokens,
+   webhook URLs and IP addresses. The safety check flags all of these (section 4).
+6. **Show errors** with `AlkuGram.toast` (JS) or `BulletinHelper.show_error` (Python). Don't fail silently.
+7. **Keep `onOutgoing` fast:** it runs while the user waits for the message to go out. For network work, return a
+   Promise and set a timeout.
+8. **Explain the plugin** in `@description`, especially when it uses the network or account methods.
+9. **Be honest about limits.** If the task needs something the API lacks (custom drawing, other menus, request
+   hooks), say so plainly and offer the closest version that works. Don't write code that silently does nothing.
 
-### Example: “keep the reply” in groups (JS)
+---
+
+## 4. What the safety check reports
+
+| Level | Patterns |
+| --- | --- |
+| **Danger** (red warning) | `account.deleteAccount`; `auth.exportAuthorization` and login tokens; 2FA password methods; ending sessions (`auth.resetAuthorizations`, `account.resetAuthorization`, `auth.logOut`); changing the phone or email, or requesting login codes; payments, Stars and gift transfers; deleting channels or transferring ownership; a Telegram bot token; `api.telegram.org/bot`; webhook, ngrok and request-capture hosts; `eval` / `new Function`; Python `exec` / `eval` / `compile` / `__import__` / `marshal` / `pickle` / `importlib`; `subprocess` / `ctypes` / `socket` / `shutil` / `pty`; `os.system` / `popen` / `remove` |
+| **Caution** | reading sessions; deleting messages or history; reading contacts; forwarding; profile or privacy changes; joining chats, inviting, admin rights; reading history (`messages.getHistory`, `getDialogs`, `search`); starting bots and mini apps; URLs with an IP address; paste and file hosts; long base64 blobs; long runs of `\x` / `\u` escapes; `atob` / `fromCharCode` chains; `sendMessage` to a hard-coded chat id; Python file writes; base64, zlib or rot13 decoding |
+| **Notice** | network access (`fetch`, `requests`); Telegram methods (`sendRequest`, `send_request`). The report also lists every server named in the code |
+
+A legitimate plugin may still need a caution-level method; a history search plugin, for example, reads history. Say
+so in `@description` so the user understands the warning.
+
+---
+
+## 5. Example: “keep the reply” in groups (JS)
 
 ```js
 // @name Keep Reply

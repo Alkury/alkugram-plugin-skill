@@ -18,28 +18,46 @@ Write [AlkuGram](https://t.me/alkugram) plugins with an AI assistant.
 | iPhone | 281 | `alkugram_ui`: particles and emoji rain, screen filter, NewYear snow and decorations, client options while the plugin runs. A turned-off or deleted plugin's timers, callbacks, menu items, settings and looks are removed at once. |
 | Android | current | `.plugin` (pocketpy) and `.js` (QuickJS, `async`/`await`) plugins with the same API as iPhone, safety check, keep-reply. `alkugram_ui` is being ported. |
 
-## Using it with any AI chat
+## Install in one step
 
-1. Upload `PLUGIN_API.md` and describe the plugin, for example: “a plugin that turns `.tr text` into an English
-   translation”.
-2. Save the answer as `name.js`, or as `name.plugin` for the Python format.
-3. Install it in AlkuGram in one of two ways:
-   - **AlkuGram Settings ▸ Plugins ▸ From File**;
-   - send the file to Saved Messages, touch and hold it, then tap **Install Plugin**.
+**Claude Code** (in a chat with Claude Code):
+
+```
+/plugin install alkugram-plugin --marketplace Alkury/alkugram-plugin-skill
+```
+
+Or from a terminal, for older Claude Code versions:
+
+```bash
+claude plugin marketplace add Alkury/alkugram-plugin-skill && claude plugin install alkugram-plugin@alkugram
+```
+
+Updates arrive with `/plugin update alkugram-plugin`.
+
+**Claude Code, Codex and other agents that read `SKILL.md`, without the plugin system:**
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Alkury/alkugram-plugin-skill/main/install.sh | sh
+```
+
+**Claude (claude.ai, desktop and mobile apps):** download
+[`alkugram-plugin.zip`](https://github.com/Alkury/alkugram-plugin-skill/raw/main/dist/alkugram-plugin.zip), then
+Settings ▸ Capabilities ▸ Skills ▸ Upload skill.
+
+**ChatGPT:** open the *AlkuGram Plugins* GPT (link coming soon). How it is set up: `chatgpt/GPT_SETUP.md`.
+
+**Any other AI chat:** upload `PLUGIN_API.md` and describe the plugin.
+
+After installing, ask: “write an AlkuGram plugin that turns `.tr text` into an English translation”. Save the answer
+as `name.js` or `name.plugin` and install it in AlkuGram in one of two ways:
+- **AlkuGram Settings ▸ Plugins ▸ From File**;
+- send the file to Saved Messages, touch and hold it, then tap **Install Plugin**.
 
 ## Porting an exteraGram or Android plugin
 
 Give the assistant the plugin together with `PLUGIN_API.md` and `PORTING.md` and ask it to “port this to AlkuGram”.
 It tells you what carries over, what it rewrites and what can't work without a native feature, then writes a file
 that runs on both iPhone and Android.
-
-## Using it with Claude Code
-
-```bash
-mkdir -p ~/.claude/skills && cp -r skills/alkugram-plugin ~/.claude/skills/
-```
-
-After that, ask Claude Code to “write an AlkuGram plugin that…”.
 
 ## Safety
 

@@ -1,0 +1,17 @@
+{
+  "name": "alkugram-plugin",
+  "version": "1.1.0",
+  "description": "Write, port and check AlkuGram plugins (.js and exteraGram-style .plugin) for iPhone and Android: the full plugin API, client features and porting guide.",
+  "author": {
+    "name": "Alkury",
+    "url": "https://t.me/alkugram"
+  },
+  "homepage": "https://github.com/Alkury/alkugram-plugin-skill",
+  "repository": "https://github.com/Alkury/alkugram-plugin-skill",
+  "keywords": [
+    "alkugram",
+    "telegram",
+    "plugins",
+    "exteragram"
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "alkugram",
+  "owner": {
+    "name": "Alkury",
+    "url": "https://t.me/alkugram"
+  },
+  "metadata": {
+    "description": "AlkuGram tools for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "alkugram-plugin",
+      "source": "./",
+      "description": "Write, port and check AlkuGram plugins for iPhone and Android."
+    }
+  ]
+}

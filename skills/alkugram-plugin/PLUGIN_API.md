@@ -125,12 +125,103 @@ const ok = await AlkuGram.ui.confirm("Title", "Text");       // true / false
 const value = await AlkuGram.ui.prompt("Title", "Hint", "initial");  // string or null
 ```
 
+### Native screens: Loom (experimental, iPhone test builds 294+)
+
+> **Availability:** only in AlkuGram test builds for iPhone, from build 294. It is **not** in TestFlight or the App
+> Store yet, and Android doesn't have it. Check before relying on it: `if (AlkuGram.ui.openLoom) { … }`. Python
+> plugins can't use it yet.
+
+A plugin can show a whole screen of its own, written in **Loom**, Telegram's declarative UI language, and drawn
+natively by the client. The Loom source is a string inside the plugin. The screen has its own state and bindings and
+can animate, but it **can only change its own state and send events to the plugin** with `emit(name, …)`. It has no
+network and no access to Telegram. Everything else (sending, storage, the player) the plugin does in JS when an event
+arrives.
+
+```js
+// A screen pushed on top of the current one. Returns a handle.
+const screen = AlkuGram.ui.openLoom(SOURCE, {
+  title: "My screen",
+  state: { text: "Hi", count: 0 },          // initial values of the document's `state` slots (object or function)
+  onEvent: function (name, args, screen) { // emit("name", a, b) in the document → ("name", [a, b], handle)
+    if (name === "done") { screen.close(); }
+  },
+  onClose: function () {}                   // the user left the screen
+});
+screen.set("count", 5);                     // change a state slot of the open screen
+screen.close();
+
+// The plugin's settings page as a Loom screen (replaces AlkuGram.settings rows).
+AlkuGram.settingsLoom(SOURCE, {
+  state: function () { return { enabled: AlkuGram.getSetting("enabled", true) }; },  // re-read on every open
+  onEvent: function (name, args) {}
+});
+```
+
+- **Saving settings:** `emit("setting", key, value)` in a document saves the plugin setting by itself, just like
+  `AlkuGram.storage.set(key, value)`.
+- **`setInputText`:** a screen opened from a message's menu still counts as being in that chat, so
+  `AlkuGram.setInputText` fills the chat's message field. Close the screen afterwards.
+- **Lifetime:** screens close when the plugin is switched off, reloaded or deleted.
+- **Errors:** a syntax error throws `Error("Loom: …")` from `openLoom` / `settingsLoom`. Catch it and show it with
+  a toast. The source may be up to 512 KB.
+
+A Loom document: `state` lines first, then one view tree. A `.onChange` block receives the new value as `newValue`.
+
+```
+state enabled = true
+state count = 0
+state name = ""
+
+ScrollView {
+    VStack(spacing: 16, alignment: .leading) {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Image("bell").foreground(.accent)
+                Text("Enabled")
+                Spacer()
+                Toggle(isOn: $enabled).onChange { emit("setting", "enabled", newValue) }
+            }.padding(14)
+            Divider()
+            HStack(spacing: 12) {
+                Text("Taps: \(count)")
+                Spacer()
+                Button("+1") { withAnimation(0.25) { count += 1 } }
+            }.padding(14)
+            Divider()
+            TextField("Your name", text: $name).padding(14)
+        }.background(.card).cornerRadius(12)
+        Progress(value: count, maxValue: 10).frame(height: 6)
+        Button("Save") { emit("setting", "name", trim(name)); emit("saved") }
+            .frame(maxWidth: .infinity).padding(14).background(.accent).foreground(.accentText).cornerRadius(12)
+    }.padding(16)
+}
+```
+
+What the iPhone renderer draws today:
+- **Views:** `Text`, `VStack` / `HStack` / `ZStack`, `Spacer`, `Divider`, `Rect`, `Circle`, `ScrollView`.
+- **Controls:** `Button`, `Toggle`, `TextField`, `Progress`.
+- **Images:** `Image("sf.symbol.name")`, SF Symbols only.
+- **Particles:** `.particles(birthRate:lifetime:velocity:…, image: "snowflake", color: "#9fd3ff")`. For an effect on
+  top of the screen, put it in a `ZStack` on a `Rect().hitThrough()`.
+- **Modifiers:** padding, frame, background, foreground / color, font (`.headline`, `.subheadline`, `.footnote`,
+  `.caption`…), cornerRadius, border, opacity, offset, rotation, scale, hidden, disabled, `withAnimation`.
+
+Not drawn yet: charts, sliders, pickers, images from URLs, long virtualized lists and shaders. Don't use them.
+
+- **Colors:** they follow the user's Telegram theme. Use `.background`, `.groupedBackground`, `.card`, `.text`,
+  `.secondary`, `.accent`, `.accentText` (text on `.accent`), `.separator`, `.red`, `.green`, and Loom's named
+  colors such as `.teal` and `.orange`.
+- **Button text:** a title button (`Button("Title") { … }`) is filled by default, with `.accentText` (white) text on
+  `.accent`. If you give it another background, such as `.background(.card)`, also set `.color(.accent)`, or the
+  title is white on white.
+
 ### Not available in JavaScript
 
 - **No local or browser APIs:** no file system, no DOM, no `require`/`import`.
 - **Network:** `fetch` is the only network API. There is no `XMLHttpRequest` and no WebSocket.
 - **Client data:** no access to other accounts, keys or the client's own settings.
-- **Client screens:** a plugin can't draw custom UI or change the client's screens.
+- **Client screens:** a plugin can't change the client's own screens. Its own screens can be written in Loom
+  (above, iPhone test builds 294+ only).
 
 ---
 

@@ -67,7 +67,10 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 - **Python hooks:** only `on_send_message_hook` and `MESSAGE_CONTEXT_MENU` items fire. Other menus,
   request/update hooks and `on_app_event` never do. For incoming messages, write JS (`onIncoming`).
 - **Python syntax:** no `try/finally`. The send hooks get 2 seconds; `requests` blocks.
-- **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. Python plugins can
+- **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. The exception is
+  experimental: on iPhone test builds 294+ (not TestFlight, App Store or Android) a JS plugin can open whole native
+  screens written in Loom (`AlkuGram.ui.openLoom`, `AlkuGram.settingsLoom`, see `PLUGIN_API.md`). Use it only when
+  the user is on such a build, and guard it with `if (AlkuGram.ui.openLoom)`. Python plugins can
   change the look only through `alkugram_ui` (iPhone 281+, Android being ported): particles and emoji rain, a screen
   tint/vignette/grain, the NewYear snow and decorations, and client options while the plugin runs (see
   `PLUGIN_API.md`). Always import it inside `try/except`. The music player is the exception: through

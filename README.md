@@ -11,12 +11,14 @@ Write [AlkuGram](https://t.me/alkugram) plugins with an AI assistant.
 - **`examples/`**: working plugins: *Keep Reply* keeps the reply bar after sending in groups; *NewYear Interface*
   (`atmospheric_snow_ios.plugin`) and *Interface Lab* show the `alkugram_ui` interface effects; *Audius Music*
   (`audius_music.plugin`) connects a music service to the Telegram player and *Player Theme* (`player_theme.js`)
-  restyles the player and adds a “like” button.
+  restyles the player and adds a “like” button; *Loom demo* (`loom_demo.js`) is a settings page and a message card
+  written in Loom (experimental, iPhone test builds 294+).
 
 ## What's new for plugins
 
 | Client | Build | Added |
 |---|---|---|
+| iPhone (test builds) | 294 | Experimental native screens written in Loom, Telegram's UI language: `AlkuGram.ui.openLoom` and `AlkuGram.settingsLoom` (JS only). Not in TestFlight, the App Store or Android yet. |
 | iPhone | 290 | Music player API, the same in JS (`AlkuGram.player`) and Python (`alkugram_player`): player style, buttons, events, playback control, music services (search, playing in the Telegram player as a queue, sending a track to a chat, OAuth login). Plugins can be shared as a file with an AlkuGram mark. |
 | iPhone | 281 | `alkugram_ui`: particles and emoji rain, screen filter, NewYear snow and decorations, client options while the plugin runs. A turned-off or deleted plugin's timers, callbacks, menu items, settings and looks are removed at once. |
 | Android | current | `.plugin` (pocketpy) and `.js` (QuickJS, `async`/`await`) plugins with the same API as iPhone, safety check, keep-reply. `alkugram_ui` is being ported. |

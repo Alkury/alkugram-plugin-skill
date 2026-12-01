@@ -13,7 +13,9 @@ AlkuGram runs two kinds of plugin:
 
 **Installing:** Settings ▸ AlkuGram ▸ Plugins ▸ “From File” or “From Clipboard”. You can also touch and hold a `.js` or
 `.plugin` file in a chat and pick “Install Plugin”. In that list, each plugin can be switched off, opened for its
-settings, or deleted.
+settings, shared or deleted. **Share** sends the plugin as a file (to a chat or another app) named
+`<name>_alkugram.plugin` / `.js`, with a `Shared via AlkuGram` comment added on top; the comment doesn't change how it
+installs.
 
 **Safety check:** before every install, AlkuGram reads the code and shows a report (section 4). Plugins that do none
 of the flagged things install without a prompt.
@@ -311,6 +313,93 @@ except Exception:
   that started them. Turning the plugin off or deleting it cancels them, and queued ones never run.
 - A deleted plugin's settings are removed, and a settings page left open cannot write them back. Its menu items stop
   working at once.
+
+### The music player: `AlkuGram.player` (JS) and `alkugram_player` (Python)
+
+Plugins can restyle the Telegram music player, add buttons to it, follow what plays, and connect music services
+whose tracks then play in the Telegram player as a queue. JavaScript and Python have the same API (JS uses camelCase,
+Python snake_case). Everything a plugin sets up here (style, buttons, listener, services, its playlist) goes away when
+the plugin is turned off, reloaded or deleted, even if it never cleans up.
+
+| Platform | Status |
+|---|---|
+| iPhone | build 290 and later |
+| Android | not yet: wrap the import in `try/except` (Python) or check `AlkuGram.player` exists (JS) |
+
+The music-service part (`register_provider`, `open_search`, `play_tracks`, `send_track`) is off in the App Store
+build: `info()["providers"]` is `False` there.
+
+**Look.** `set_style(accent=None, background=None, background_alpha=None, button_style=None, text_color=None,
+cover_radius=None)` / JS `setStyle({accent, background, backgroundAlpha, buttonStyle, textColor, coverRadius})`, and
+`clear_style()`.
+- `accent`: the progress bar, play button and active buttons, also in the mini player.
+- `background`: `"cover"` (the cover's colour, default), `"theme"` (plain blur) or a colour; `background_alpha` 0–1.
+- `button_style`: `"default"`, `"filled"`, `"outline"` or `"minimal"`; `text_color`: titles and icons;
+  `cover_radius`: the large cover's corners in points.
+- The last plugin to call it wins. Colours are `"#RRGGBB"`, `"#AARRGGBB"` or `0xRRGGBB`.
+
+**Buttons** in the row under the cover: `add_button(id, title, on_click, icon=None)` / JS
+`addButton(id, title, onClick, {icon})`, and `remove_button(id)`. `on_click(track)` gets `current()["track"]` or
+`None`; `icon` is an SF Symbol name such as `"heart"`. Calling `add_button` again with the same id relabels it.
+
+**Events.** `on_event(fn, position=False)` / JS `on(fn, {position})`, and `off_events()` / JS `off()`.
+- `fn(event, data)`; `event` is `"track"` (another track started), `"play"`, `"pause"`, `"stop"`, and, with
+  `position=True`, `"position"` once a second while playing.
+- `data`: `{"track": {...}, "playing", "position", "duration", "rate"}`.
+- `track["source"]` is `"telegram"` (with `title`, `performer`, `duration`, `chat_id`, `message_id`) or `"plugin"`
+  (the dict the plugin gave, plus `plugin` and `provider`).
+
+**Control.** `current()` (the state above, or `None`), `play()`, `pause()`, `toggle()`, `next()`, `previous()`,
+`seek(seconds)`, `stop()`, `info()`.
+
+**Music services.** A track is a dict: `{"id", "title", "performer", "duration" (s), "artwork" (image URL), "url"
+(a direct audio file or stream: mp3, m4a, aac, wav), "headers" (dict sent with the audio request), "mime_type"}` plus
+any keys the plugin wants to keep, such as a permalink. HLS (`.m3u8`) and DRM-protected audio do not play.
+- `register_provider(id, name, search, resolve=None, icon=None)` / JS `registerProvider({id, name, search, resolve,
+  icon})`. `search(query, page)` returns a list of tracks; `page` starts at 0; return `[]` when there are no more; an
+  empty query is the service's start page (trending, recommendations). `resolve(track)` returns the track with
+  `url` (and `headers`) for services whose links expire; it runs right before the track plays or is sent. Both run on
+  the plugin's queue and may use `requests` (JS: `fetch`, and they may return a Promise). `unregister_provider(id)`.
+- `open_search(provider_id=None, query=None)`: the app's search screen for the service. A tap plays the results as a
+  queue; the paper plane sends a track to a chat. The full-screen player also gets a **Services** button that opens it.
+- `play_tracks(tracks, start=0, provider=None, open_player=True)` / JS `playTracks(tracks, {start, provider, open})`:
+  plays the list as a Telegram playlist (queue, next/previous, mini player, lock screen).
+- `send_track(track, peer=None, provider=None, on_result=None)` / JS `sendTrack(track, {peer, provider})` returns a
+  Promise: downloads the file and sends it as audio. Without `peer` the user picks the chat. The result is
+  `{"ok": True, "chat_id": …}` or `{"error": "…"}`. Only send when the user asked for it.
+
+**Logging in to a service.** `open_auth(url, callback_scheme, on_result, ephemeral=False)` / JS
+`openAuth(url, callbackScheme, {ephemeral})` returns a Promise of the callback URL. It opens the service's login page
+(OAuth); the user logs in there and the plugin receives `callback_scheme://…?code=…` (or `#access_token=…`). Keep
+tokens in the plugin's settings, never ask for a password in a settings field. `open_url(url)` opens a page in Safari
+inside the app.
+
+```python
+try:
+    import alkugram_player
+except Exception:
+    alkugram_player = None
+
+class Demo(BasePlugin):
+    def on_plugin_load(self):
+        if alkugram_player is None:
+            return
+        alkugram_player.set_style(accent="#FF2BD6", button_style="outline")
+        alkugram_player.add_button("hello", "♡", lambda track: self.log(str((track or {}).get("title"))))
+        if alkugram_player.info().get("providers"):
+            alkugram_player.register_provider("demo", "Demo", self._search)
+
+    def _search(self, query, page):
+        return [{"id": "1", "title": "Song", "performer": "Artist", "duration": 180,
+                 "url": "https://example.com/song.mp3", "mime_type": "audio/mpeg"}] if page == 0 else []
+```
+
+Full examples: `examples/audius_music.plugin` (a music service: search, trends, sending to a chat, a player button)
+and `examples/player_theme.js` (theme presets, a “like” button, listening history).
+
+**Which services fit.** Anything that hands out a direct audio file for a track works (Audius, a self-hosted
+library, services whose API returns an mp3 link after login). Spotify and Apple Music do not give audio to third
+parties: a plugin can use them for search, playlists and links (`open_url`) only. Respect each service's terms.
 
 ---
 

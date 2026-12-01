@@ -1,6 +1,6 @@
 ---
 name: alkugram-plugin
-description: Write, fix, review or port AlkuGram plugins (JavaScript `.js` with a `// @name` header, or exteraGram-style Python `.plugin`) for the AlkuGram Telegram client on iPhone and Android, and answer what the client or a plugin can do. Use when the user asks for an AlkuGram plugin (auto-reply, auto-format, keep-reply, commands, translation, message menu actions), to port an exteraGram / Android plugin to iOS or AlkuGram, to explain why a plugin doesn't work, or whether AlkuGram already has some feature.
+description: Write, fix, review or port AlkuGram plugins (JavaScript `.js` with a `// @name` header, or exteraGram-style Python `.plugin`) for the AlkuGram Telegram client on iPhone and Android, and answer what the client or a plugin can do. Use when the user asks for an AlkuGram plugin (auto-reply, auto-format, keep-reply, commands, translation, message menu actions, music player styles and music services), to port an exteraGram / Android plugin to iOS or AlkuGram, to explain why a plugin doesn't work, or whether AlkuGram already has some feature.
 ---
 
 # AlkuGram plugin author
@@ -70,7 +70,10 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 - **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. Python plugins can
   change the look only through `alkugram_ui` (iPhone 281+, Android being ported): particles and emoji rain, a screen
   tint/vignette/grain, the NewYear snow and decorations, and client options while the plugin runs (see
-  `PLUGIN_API.md`). Always import it inside `try/except`. Anything else (new buttons, layouts, wallpapers) needs a
+  `PLUGIN_API.md`). Always import it inside `try/except`. The music player is the exception: through
+  `AlkuGram.player` / `alkugram_player` (iPhone 290+) a plugin restyles it, adds buttons, follows playback and
+  connects music services that give direct audio links (not Spotify / Apple Music audio). Anything else (new buttons
+  elsewhere, layouts, wallpapers) needs a
   native feature: check `CLIENT_FEATURES.md`, and otherwise suggest asking the developers via @AlkuHelperbot.
 - **Replies:**
   - in `onOutgoing`, `chat.replyToId` is the id of the message being answered (missing when there is none); in

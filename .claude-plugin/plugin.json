@@ -1,6 +1,6 @@
 {
   "name": "alkugram-plugin",
-  "version": "1.3.0",
+  "version": "1.3.1",
   "description": "Write, port and check AlkuGram plugins (.js and exteraGram-style .plugin) for iPhone and Android: the full plugin API, client features and porting guide.",
   "author": {
     "name": "Alkury",

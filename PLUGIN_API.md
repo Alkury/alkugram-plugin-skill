@@ -46,7 +46,10 @@ The first 40 lines are read. Only `@name` is required. `@id` sets the file name,
 - **Internal ids.** `chat.id`, `message.chatId` and `fromId` are AlkuGram's internal peer id (a 64-bit number),
   **not** the Bot API `-100…` id. Treat it as opaque.
 - **Passing them back.** Give these ids unchanged to `sendMessage`, `react`, `setKeepReply` and `setInputText`.
-- **`sendRequest`.** It takes `peer` as that same number and builds the input peer itself.
+- **`sendRequest`.** It takes `peer` (and `channel`, `user_id`…) as that same number and builds the input peer
+  itself. A Bot API dialog id (`-100…` for channels and supergroups, `-chatId` for basic groups) works too.
+  iPhone builds before 308 read only the Bot API form, so `peer: chat.id` failed there for groups and channels
+  with `PEER_NOT_FOUND`; `examples/delete_my_messages.js` (`resolveChat`) converts the id for them.
 - **Chat type.** Use `chat.type` (`private` / `group` / `channel` / `secret`) or `message.isPrivate` to tell chats
   apart.
 

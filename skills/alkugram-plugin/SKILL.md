@@ -88,6 +88,8 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
   - Python: set `params.keep_reply = True`, or call `client_utils.set_keep_reply(peer, True)`.
 - **Chat ids:**
   - JS ids are opaque internal numbers: pass them back as received, and use `chat.type` to tell chats apart;
+  - `sendRequest` takes them for `peer` / `channel` / `user_id` on iPhone 308+; for older iPhone builds convert
+    group and channel ids to Bot API form, as `resolveChat` in `examples/delete_my_messages.js` does;
   - Python uses Bot API-style dialog ids (`-100…` for channels).
 
 ## Answering “can AlkuGram do X?”

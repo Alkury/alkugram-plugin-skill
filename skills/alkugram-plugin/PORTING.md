@@ -28,6 +28,8 @@ dropping a part that is the plugin's main point.
 | `threading.Thread(target=…)` doing network work | keep it; it runs on the plugin thread (queued, not parallel) |
 | `Toast`, `BulletinFactory`, `BulletinHelper.*` | `BulletinHelper.show_info/show_error/show_success` |
 | `AlertDialog.Builder` (confirm, input) | a JS plugin with `AlkuGram.ui.confirm/prompt`, or a settings page with `Text(on_click=…)` and `Input` rows |
+| A plugin's own screen built from Android views | a JS plugin with a Loom screen, `AlkuGram.ui.openLoom` (experimental: iPhone test builds 294+, Android 65+) |
+| `hashlib.md5/sha1/sha256(...).hexdigest()` | works as is |
 | `AndroidUtilities.addToClipboard` | `android_utils.copy_to_clipboard(text)` |
 | `MessageObject` fields (`messageOwner.message`, `getDialogId()`, `getId()`, `isOut()`) | the same names (section 2 of `PLUGIN_API.md`) |
 | `NotificationCenter.didReceiveNewMessages` / update hooks for incoming messages | rewrite as a JS plugin: `AlkuGram.onIncoming(fn)` |
@@ -45,9 +47,11 @@ cleanest port: same behaviour, and the JS API has `onIncoming`, `ui.confirm`, `u
 ## 3. What can't be ported, and what to offer instead
 
 **Drawing over the client first goes to `alkugram_ui`.** A plugin that draws snow, confetti, hearts or a colour
-overlay on Android views ports to `set_particles`, `set_festive` or `set_screen_filter`; one that flips client
-toggles (hide stories, seconds in time, tab order) ports to `set_options`. Keep the original settings keys and map them
-to the new values, as `examples/atmospheric_snow_ios.plugin` does for the exteraGram NewYear Interface plugin.
+overlay on Android views ports to `set_particles`, `set_festive`, `set_flow` or `set_screen_filter` (iPhone 281+,
+Android 65+); one that flips client toggles (hide stories, seconds in time, tab order) ports to `set_options`, which
+only iPhone applies (Android accepts and ignores it). Keep the original settings keys and map them to the new values,
+as `examples/atmospheric_snow_ios.plugin` does for the exteraGram NewYear Interface plugin. A plugin that keeps a
+foreground service or wake lock to stay alive ports to `keep_alive` (JS `AlkuGram.keepAlive`).
 
 
 - **Method hooks on client classes** (`hook_utils`, Xposed-style `before`/`after` hooks, `find_class`): there is no

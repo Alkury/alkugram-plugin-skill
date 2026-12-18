@@ -39,8 +39,8 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
    - errors shown with a toast.
 6. **Check it against the safety rules** below and the porting checklist, if it's a port.
 7. **Tell the user how to install it:** save it as `<id>.js` (or `.plugin`), then use Settings ▸ AlkuGram ▸
-   Plugins ▸ From File. Another way is to send the file to Saved Messages, touch and hold it, and pick “Install
-   Plugin”.
+   Plugins ▸ From File. Another way is to send the file to Saved Messages and tap it (or touch and hold it and
+   pick “Install Plugin”).
 
 ## Safety rules (the AlkuGram scanner flags these)
 
@@ -66,18 +66,22 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
   fail everywhere. `org.telegram.tgnet.TLRPC` is emulated and works.
 - **Python hooks:** only `on_send_message_hook` and `MESSAGE_CONTEXT_MENU` items fire. Other menus,
   request/update hooks and `on_app_event` never do. For incoming messages, write JS (`onIncoming`).
-- **Python syntax:** no `try/finally`. The send hooks get 2 seconds; `requests` blocks.
+- **Python syntax:** no `try/finally`, no `dict(another_dict)` (copy key by key). The send hooks get 2 seconds;
+  `requests` blocks. `hashlib` (md5/sha1/sha256/sha512) works.
 - **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. The exception is
-  experimental: on iPhone test builds 294+ (not TestFlight, App Store or Android) a JS plugin can open whole native
-  screens written in Loom (`AlkuGram.ui.openLoom`, `AlkuGram.settingsLoom`, see `PLUGIN_API.md`). Use it only when
-  the user is on such a build, and guard it with `if (AlkuGram.ui.openLoom)`. Python plugins can
-  change the look only through `alkugram_ui` (iPhone 281+, Android being ported): particles and emoji rain, a screen
-  tint/vignette/grain, the NewYear snow and decorations, and client options while the plugin runs (see
-  `PLUGIN_API.md`). Always import it inside `try/except`. The music player is the exception: through
-  `AlkuGram.player` / `alkugram_player` (iPhone 290+) a plugin restyles it, adds buttons, follows playback and
-  connects music services that give direct audio links (not Spotify / Apple Music audio). Anything else (new buttons
-  elsewhere, layouts, wallpapers) needs a
+  experimental: on iPhone test builds 294+ (not TestFlight or the App Store) and Android 65+ a JS plugin can open
+  whole native screens written in Loom (`AlkuGram.ui.openLoom`, `AlkuGram.settingsLoom`, see `PLUGIN_API.md`; Android
+  draws a subset). Use it only when the user is on such a build, and guard it with `if (AlkuGram.ui.openLoom)`.
+  Plugins change the look only through `alkugram_ui` (iPhone 281+, Android 65+; JS: `AlkuGram.ui.setParticles` /
+  `setFilter` / `setFlow` / `setFestive`): particles and emoji rain, a screen tint/vignette/grain, a flowing
+  gradient, the NewYear snow and decorations, and (iPhone only, ignored on Android) client options while the plugin
+  runs (see `PLUGIN_API.md`). Always import it inside `try/except`. The music player is the exception: through
+  `AlkuGram.player` / `alkugram_player` (iPhone 290+, Android 65+) a plugin restyles it, adds buttons, follows
+  playback and connects music services that give direct audio links (not Spotify / Apple Music audio); bottom-bar
+  service tabs (`add_tab`) are iPhone only. Anything else (new buttons elsewhere, layouts, wallpapers) needs a
   native feature: check `CLIENT_FEATURES.md`, and otherwise suggest asking the developers via @AlkuHelperbot.
+- **Background:** `AlkuGram.keepAlive` / `alkugram_ui.keep_alive` keeps the app running after it is minimized, for
+  plugins whose hooks must keep working. It costs battery; use it only when that is the plugin's point.
 - **Replies:**
   - in `onOutgoing`, `chat.replyToId` is the id of the message being answered (missing when there is none); in
     Python it is `params.replyToMsg`;
@@ -87,7 +91,8 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
   - JS: set `chat.keepReply = true` inside `onOutgoing`, or call `AlkuGram.setKeepReply(chatId, true)`;
   - Python: set `params.keep_reply = True`, or call `client_utils.set_keep_reply(peer, True)`.
 - **Chat ids:**
-  - JS ids are opaque internal numbers: pass them back as received, and use `chat.type` to tell chats apart;
+  - JS ids are opaque internal numbers: pass them back as received, and use `chat.type` to tell chats apart
+    (supergroups are `"channel"`);
   - `sendRequest` takes them for `peer` / `channel` / `user_id` on iPhone 308+; for older iPhone builds convert
     group and channel ids to Bot API form, as `resolveChat` in `examples/delete_my_messages.js` does;
   - Python uses Bot API-style dialog ids (`-100…` for channels).

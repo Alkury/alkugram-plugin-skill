@@ -12,10 +12,11 @@ AlkuGram runs two kinds of plugin:
 | **Python (exteraGram format)** | `name.plugin` with `__id__`, `__name__`, `class …(BasePlugin)` | AlkuGram's embedded Python (pocketpy, a Python 3 subset), one shared interpreter | porting exteraGram plugins |
 
 **Installing:** Settings ▸ AlkuGram ▸ Plugins ▸ “From File” or “From Clipboard”. You can also touch and hold a `.js` or
-`.plugin` file in a chat and pick “Install Plugin”. In that list, each plugin can be switched off, opened for its
-settings, shared or deleted. **Share** sends the plugin as a file (to a chat or another app) named
-`<name>_alkugram.plugin` / `.js`, with a `Shared via AlkuGram` comment added on top; the comment doesn't change how it
-installs.
+`.plugin` file in a chat and pick “Install Plugin”, or just tap the file: that opens AlkuGram's install dialog too (on
+Android from build 65). In that list, each plugin can be switched off, opened for its settings, shared or deleted.
+**Share** (iPhone) sends the plugin as a file (to a chat or another app) named `<name>_alkugram.plugin` / `.js`, with
+a `Shared via AlkuGram` comment added on top; the comment doesn't change how it installs. Android has “Copy Code” in
+the plugin's menu (touch and hold it) instead.
 
 **Safety check:** before every install, AlkuGram reads the code and shows a report (section 4). Plugins that do none
 of the flagged things install without a prompt.
@@ -49,9 +50,11 @@ The first 40 lines are read. Only `@name` is required. `@id` sets the file name,
 - **`sendRequest`.** It takes `peer` (and `channel`, `user_id`…) as that same number and builds the input peer
   itself. A Bot API dialog id (`-100…` for channels and supergroups, `-chatId` for basic groups) works too.
   iPhone builds before 308 read only the Bot API form, so `peer: chat.id` failed there for groups and channels
-  with `PEER_NOT_FOUND`; `examples/delete_my_messages.js` (`resolveChat`) converts the id for them.
+  with `PEER_NOT_FOUND`; `examples/delete_my_messages.js` (`resolveChat`) converts the id for them. Android (65+)
+  also finds the chat when it gets such an iPhone-converted id, so that conversion is harmless there.
 - **Chat type.** Use `chat.type` (`private` / `group` / `channel` / `secret`) or `message.isPrivate` to tell chats
-  apart.
+  apart. Supergroups are `"channel"` on both platforms (their messages need `channels.*` methods); `"group"` is a basic
+  group. Android builds before 65 reported supergroups as `"group"`.
 
 ### Hooks
 
@@ -65,7 +68,7 @@ AlkuGram.onOutgoing(function (text, chat) {
   return text;
 }, { timeout: 15000 });
 
-// Each incoming message, also while the chat is closed.
+// Each incoming message, also while the chat is closed and in muted chats.
 AlkuGram.onIncoming(function (message) {
   // message = { id, chatId, text, outgoing, date, chatTitle, isPrivate, fromId?, fromName? }
 });
@@ -76,7 +79,8 @@ AlkuGram.addMessageAction("Translate", function (message) { /* … */ });
 
 `onOutgoing` sees the text typed in the composer. It does not see stickers, voice messages or forwards. When several
 plugins register it, they run one after another in install order, and each one gets the text the previous one
-returned.
+returned. When a handler cancels (returns `false`), nothing is sent and the composer is cleared, so a command such as
+`.tr` doesn't stay in the field (iPhone; Android from build 65).
 
 ### Actions
 
@@ -94,6 +98,7 @@ returned.
 | `AlkuGram.storage.get(key)` / `.set(key, value)` | per-plugin storage of JSON values; it lasts until the plugin is deleted |
 | `AlkuGram.getSetting(key, default)` / `AlkuGram.setSetting(key, value)` | values from the settings page (same storage) |
 | `AlkuGram.log(...)`, `console.log(...)` | the app log |
+| `AlkuGram.keepAlive(enabled, {always, limitMinutes})` | keeps AlkuGram running after it is minimized, see below |
 | `fetch(url, {method, headers, body, timeout})` | HTTP(S). A `body` object is sent as JSON. The response has `status`, `ok`, `url`, `headers.get()`, `text()` and `json()` |
 | `setTimeout`, `clearTimeout`, `sleep(ms)` | timers; `sleep` returns a Promise |
 
@@ -109,6 +114,15 @@ AlkuGram.sendRequest({ _: "messages.sendMessage", peer: chat.id, message: "hi", 
 
 Results come back as JSON objects in the same shape, with `result._` set to the constructor name. Errors look like
 `{ code, text }`, for example `FLOOD_WAIT_5`.
+
+**Keeping the app alive in the background:** `AlkuGram.keepAlive(true, { always: false, limitMinutes: 0 })`
+(Python: `alkugram_ui.keep_alive(enabled=True, always=False, limit_minutes=0)`). With `always: false` AlkuGram stays
+up after it is minimized only while something needs it (files uploading, endless activity, “always online”); with
+`always: true`, for as long as it is in the background, so the plugin's hooks and timers keep running.
+`limitMinutes` stops it after that many minutes in the background (0: no limit). `AlkuGram.keepAlive(false)`
+withdraws the request; several plugins may ask at once, and turning the plugin off or deleting it withdraws its
+request. It costs battery, so ask only when the plugin's point needs it. iPhone plays silence; Android (build 65+)
+runs the AlkuGram background service with its notification, and only while the user has Background Activity on.
 
 ### Settings page and UI
 
@@ -128,11 +142,11 @@ const ok = await AlkuGram.ui.confirm("Title", "Text");       // true / false
 const value = await AlkuGram.ui.prompt("Title", "Hint", "initial");  // string or null
 ```
 
-### Native screens: Loom (experimental, iPhone test builds 294+)
+### Native screens: Loom (experimental: iPhone test builds 294+, Android 65+)
 
-> **Availability:** only in AlkuGram test builds for iPhone, from build 294. It is **not** in TestFlight or the App
-> Store yet, and Android doesn't have it. Check before relying on it: `if (AlkuGram.ui.openLoom) { … }`. Python
-> plugins can't use it yet.
+> **Availability:** AlkuGram test builds for iPhone from build 294 (**not** in TestFlight or the App Store yet), and
+> Android from build 65. Check before relying on it: `if (AlkuGram.ui.openLoom) { … }`. Python plugins can't use it
+> yet. The same document runs on both platforms; Android draws the subset listed below.
 
 A plugin can show a whole screen of its own, written in **Loom**, Telegram's declarative UI language, and drawn
 natively by the client. The Loom source is a string inside the plugin. The screen has its own state and bindings and
@@ -211,6 +225,13 @@ What the iPhone renderer draws today:
 
 Not drawn yet: charts, sliders, pickers, images from URLs, long virtualized lists and shaders. Don't use them.
 
+What Android (build 65+) draws: everything above, plus `Slider`, `Picker`, `Segments`, `DatePicker`, `ColorPicker`,
+`Chart` / `PieChart` (in the Telegram stats look), `List` / `Form` / `Section`, `Image` from an https URL and
+`AsyncImage`. It runs `if`, `for … key`, `func`, `component`, `await ui.confirm` and `withAnimation`. It has no physics,
+3D or audio, and `MetalView` draws only its `"aurora"` and `"gradient"` presets (no custom Metal shaders). SF Symbol
+names in `Image` map to Telegram's icons or plain glyphs, so pick common ones (`bell`, `heart`, `star`, `gear`…).
+For a document that runs on both, keep to the iPhone list above.
+
 - **Colors:** they follow the user's Telegram theme. Use `.background`, `.groupedBackground`, `.card`, `.text`,
   `.secondary`, `.accent`, `.accentText` (text on `.accent`), `.separator`, `.red`, `.green`, and Loom's named
   colors such as `.teal` and `.orange`.
@@ -224,7 +245,8 @@ Not drawn yet: charts, sliders, pickers, images from URLs, long virtualized list
 - **Network:** `fetch` is the only network API. There is no `XMLHttpRequest` and no WebSocket.
 - **Client data:** no access to other accounts, keys or the client's own settings.
 - **Client screens:** a plugin can't change the client's own screens. Its own screens can be written in Loom
-  (above, iPhone test builds 294+ only).
+  (above: iPhone test builds 294+, Android 65+). It can also turn on the native interface effects (`AlkuGram.ui`
+  effects, see `alkugram_ui` in section 2).
 
 ---
 
@@ -320,11 +342,14 @@ class ReplyKeeper(BasePlugin):
 
 **Other modules**
 - **`requests`:** `get`, `post`, `request`; the response has `status_code`, `text`, `json()` and `headers`. Calls are
-  synchronous.
+  synchronous. `headers=` takes any dict (Android builds before 65 failed on it).
+- **`hashlib`:** `md5`, `sha1`, `sha256`, `sha512` and `new(name)`, computed natively; `update()` takes `str` (UTF-8)
+  or bytes, then `hexdigest()`, `digest()` or `copy()` (Android from build 65).
 - **`threading`:** `Thread`, `Timer`, `Lock`. Tasks are queued on the plugin thread, not run in parallel.
 - **`android_utils`:** `log`, `run_on_ui_thread`, `copy_to_clipboard`.
 - **`markdown_utils.parse_markdown`:** returns the text, with no entities.
-- **Standard modules:** `html.escape/unescape`, `re`, `json`, `time`, `random`, `math`.
+- **Standard modules:** `html.escape/unescape`, `re`, `json`, `time`, `random`, `math`. `json.loads` reads `\/` and
+  `\uXXXX` escapes, surrogate pairs included (Android from build 65).
 - **Java stand-ins:** `java.lang` / `java.util` (`Integer`, `Long`, `String`, `ArrayList`, `HashMap`,
   `System.currentTimeMillis()`), plus `jint`, `jlong`, `jstr`.
 
@@ -350,7 +375,9 @@ class ReplyKeeper(BasePlugin):
   - `try/finally`: use `try/except`;
   - `async`/`await`;
   - `subprocess`, `socket`, `ctypes`, `shutil`, `os.system`;
-  - file writes.
+  - file writes;
+  - `dict(another_dict)`: pocketpy's `dict()` takes only a list of pairs, so copy key by key
+    (`copy = {}` then `for k in d: copy[k] = d[k]`).
 - **Blocking:** `requests` and `time.sleep` block the plugin thread, which the send hook shares. Do network work from
   a menu item or a `Timer`, not inside `on_send_message_hook`.
 
@@ -364,7 +391,7 @@ relaunches, even if `on_plugin_unload` forgets to undo it. Colours are `"#RRGGBB
 | Platform | Status |
 |---|---|
 | iPhone | build 281 and later |
-| Android | being ported; until then `import alkugram_ui` fails, so wrap it in `try/except` |
+| Android | build 65 and later: particles, screen filter, flow, NewYear snow and decorations, `keep_alive`. `set_options` is accepted but does nothing yet. Older Android builds have only `set_festive` / `clear_festive`, so check other functions with `hasattr(alkugram_ui, "set_particles")` |
 
 ```python
 try:
@@ -383,6 +410,9 @@ except Exception:
 - **Screen filter:** `set_screen_filter(tint=None, tint_alpha=None, vignette=0.0, grain=0.0)` and
   `clear_screen_filter()`. A tint (0–0.8 alpha, 0.15 by default), a vignette (0–1) and film grain (0–1) over the whole
   interface. Touches pass through.
+- **Flow:** `set_flow(colors=None, alpha=0.18, speed=1.0)` and `clear_flow()`. A flowing, shimmering gradient over the
+  whole interface: `colors` is a list of 1–6 colours (`None`: violet, pink, cyan, blue), `alpha` 0–0.6 how strongly it
+  shows, `speed` 0.1–5. Touches pass through.
 - **NewYear Interface:** `set_festive(values)` and `clear_festive()`. Falling snow plus garlands, snow caps, icicles and
   frost on the tab bar, glass buttons, input field, profile buttons and avatar. The value keys and their meaning are
   those of the `atmospheric_snow` plugin: `snow_enabled`, `snow_area`, `navbar_enabled`, `glass_pills_enabled`,
@@ -390,14 +420,21 @@ except Exception:
   `snow_size`, `snow_opacity`, `snow_color`.
 - **Client options while the plugin runs:** `set_options(dict)` and `clear_options()`. The user's own settings stay
   as they are and come back when the plugin goes away. Only one plugin's options apply at a time: the last
-  `set_options` call wins.
+  `set_options` call wins. iPhone only: on Android the call is accepted and ignored, so the plugin still loads.
   - On/off options: `hide_stories`, `hide_group_avatars`, `unread_count_on_avatars`, `show_seconds`,
     `show_message_ids`, `show_deleted_mark`, `dim_deleted`, `show_edited_mark`, `hide_tab_bar_search`,
     `hide_wallet`, `island_caption`, `disable_bot_widgets`.
   - Numbers: `island_style`, `unread_button_mode` (0 everywhere, 1 private chats, 2 groups and channels, 3 nowhere),
     `long_text_mode`.
   - `tab_bar_items`: a list of `"chats"`, `"contacts"`, `"calls"`, `"settings"`, `"news"` or `"p:<peer id>"`.
-- **`clear_all()`** turns everything above off. **`is_available()`** returns `True`.
+- **Background:** `keep_alive(enabled=True, always=False, limit_minutes=0)`, the same as JS `AlkuGram.keepAlive`
+  (section 1).
+- **`clear_all()`** turns everything above off, `keep_alive` included. **`is_available()`** returns `True`.
+- **From JavaScript:** `AlkuGram.ui.setParticles(values)`, `setFilter(values)`, `setFlow(values)` and
+  `setFestive(values)`, each with a `clear…()` (`clearParticles`, `clearFilter`, `clearFlow`, `clearFestive`). `values`
+  is an object with the Python keyword names: `{ kind: "snow", count: 60, wind: 20 }`,
+  `{ tint: "#203040", tint_alpha: 0.2, vignette: 0.3 }`, `{ colors: ["#7F00FF", "#00D1FF"], alpha: 0.2 }`. They
+  belong to the plugin and go away with it. Check `if (AlkuGram.ui.setParticles)` first.
 - **What does not exist yet:** the accent colour, chat wallpaper, tab icons and dialogs with buttons. Ask for them as
   client features.
 
@@ -407,6 +444,8 @@ except Exception:
   that started them. Turning the plugin off or deleting it cancels them, and queued ones never run.
 - A deleted plugin's settings are removed, and a settings page left open cannot write them back. Its menu items stop
   working at once.
+- On both platforms (Android 65+), turning a plugin off, reloading or deleting it also removes the interface effects
+  it turned on, its music-player set-up, its open Loom screens and its keep-alive request.
 
 ### The music player: `AlkuGram.player` (JS) and `alkugram_player` (Python)
 
@@ -418,23 +457,30 @@ the plugin is turned off, reloaded or deleted, even if it never cleans up.
 | Platform | Status |
 |---|---|
 | iPhone | build 290 and later |
-| Android | not yet: wrap the import in `try/except` (Python) or check `AlkuGram.player` exists (JS) |
+| Android | build 65 and later: everything below except service tabs on the bottom bar (`add_tab` shows a toast) and the accent colour in the mini player. Older builds: wrap the import in `try/except` (Python) or check `AlkuGram.player` exists (JS) |
 
 The music-service part (`register_provider`, `open_search`, `play_tracks`, `send_track`) is off in the App Store
-build: `info()["providers"]` is `False` there.
+build: `info()["providers"]` is `False` there. On Android `info()` is `{"providers": True, "app_store": False,
+"platform": "android"}`.
 
 **Look.** `set_style(accent=None, background=None, background_alpha=None, button_style=None, text_color=None,
-cover_radius=None)` / JS `setStyle({accent, background, backgroundAlpha, buttonStyle, textColor, coverRadius})`, and
-`clear_style()`.
-- `accent`: the progress bar, play button and active buttons, also in the mini player.
-- `background`: `"cover"` (the cover's colour, default), `"theme"` (plain blur) or a colour; `background_alpha` 0–1.
+cover_radius=None, gradient=None, flow_speed=None, cover_animation=None)` / JS `setStyle({accent, background,
+backgroundAlpha, buttonStyle, textColor, coverRadius, gradient, flowSpeed, coverAnimation})`, and `clear_style()`.
+- `accent`: the progress bar, play button and active buttons, also in the mini player (iPhone; Android leaves the
+  mini player as it is).
+- `background`: `"cover"` (the cover's colour, default), `"theme"` (plain blur), a colour, or `"flow"`: a flowing,
+  shimmering gradient of `gradient` (a list of 1–6 colours) at `flow_speed` (0.1–5); `background_alpha` 0–1.
 - `button_style`: `"default"`, `"filled"`, `"outline"` or `"minimal"`; `text_color`: titles and icons;
   `cover_radius`: the large cover's corners in points.
+- `cover_animation`: `"pulse"`, `"spin"` (a round cover turning like a record), `"float"` or `"none"`; it runs only
+  while music plays.
 - The last plugin to call it wins. Colours are `"#RRGGBB"`, `"#AARRGGBB"` or `0xRRGGBB`.
 
 **Buttons** in the row under the cover: `add_button(id, title, on_click, icon=None)` / JS
 `addButton(id, title, onClick, {icon})`, and `remove_button(id)`. `on_click(track)` gets `current()["track"]` or
-`None`; `icon` is an SF Symbol name such as `"heart"`. Calling `add_button` again with the same id relabels it.
+`None`; `icon` is an SF Symbol name such as `"heart"`. Calling `add_button` again with the same id relabels it. On
+Android the buttons are chips in the full-screen player and items at the top of the player's menu; an icon name
+containing `heart` shows a heart, any other a generic icon.
 
 **Events.** `on_event(fn, position=False)` / JS `on(fn, {position})`, and `off_events()` / JS `off()`.
 - `fn(event, data)`; `event` is `"track"` (another track started), `"play"`, `"pause"`, `"stop"`, and, with
@@ -456,6 +502,9 @@ any keys the plugin wants to keep, such as a permalink. HLS (`.m3u8`) and DRM-pr
   the plugin's queue and may use `requests` (JS: `fetch`, and they may return a Promise). `unregister_provider(id)`.
 - `open_search(provider_id=None, query=None)`: the app's search screen for the service. A tap plays the results as a
   queue; the paper plane sends a track to a chat. The full-screen player also gets a **Services** button that opens it.
+- `add_tab(provider_id=None)` / `remove_tab(provider_id=None)` (JS `addTab` / `removeTab`): puts the service on the
+  bottom bar as its own tab (its start page), if the bar has room; the user can also add or remove it in Settings ▸
+  Bottom Bar, and it goes away with the plugin. iPhone only: Android shows a toast instead, so offer `open_search` too.
 - `play_tracks(tracks, start=0, provider=None, open_player=True)` / JS `playTracks(tracks, {start, provider, open})`:
   plays the list as a Telegram playlist (queue, next/previous, mini player, lock screen).
 - `send_track(track, peer=None, provider=None, on_result=None)` / JS `sendTrack(track, {peer, provider})` returns a
@@ -465,8 +514,10 @@ any keys the plugin wants to keep, such as a permalink. HLS (`.m3u8`) and DRM-pr
 **Logging in to a service.** `open_auth(url, callback_scheme, on_result, ephemeral=False)` / JS
 `openAuth(url, callbackScheme, {ephemeral})` returns a Promise of the callback URL. It opens the service's login page
 (OAuth); the user logs in there and the plugin receives `callback_scheme://…?code=…` (or `#access_token=…`). Keep
-tokens in the plugin's settings, never ask for a password in a settings field. `open_url(url)` opens a page in Safari
-inside the app.
+tokens in the plugin's settings, never ask for a password in a settings field. For a service that redirects to a web
+page instead of an app scheme, pass that address (`"https://…/"`) as the callback: the login stops at the first page
+starting with it and returns its full URL. On Android the login always opens in an in-app web view. `open_url(url)`
+opens a page in Safari inside the app (iPhone) or the browser (Android).
 
 ```python
 try:

@@ -18,29 +18,31 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 
 ## Workflow
 
-1. **Check the client first.** Search `CLIENT_FEATURES.md` for the request. If a native feature already does it,
+1. **Look of Android's Settings or chat list?** A request to change how those two screens look on Android is a skin
+   (`.alkuskin`), not a plugin: use the `alkugram-skin` skill.
+2. **Check the client first.** Search `CLIENT_FEATURES.md` for the request. If a native feature already does it,
    tell the user where it is (the iOS and Android paths) and stop, unless they still want a plugin.
-2. **Clarify the behaviour.** Find out:
+3. **Clarify the behaviour.** Find out:
    - when the plugin fires: on send, on an incoming message, or from the message menu;
    - in which chats it works;
    - what it changes.
 
    Ask at most one question, and only when the request can't be built as stated.
-3. **Choose the format.**
+4. **Choose the format.**
    - **JavaScript** by default. It has the most API: `onIncoming`, dialogs, `fetch` with Promises.
    - **Python `.plugin`** only when the user asks for the exteraGram format or is porting one that fits it.
-4. **Porting?** Follow `PORTING.md`:
+5. **Porting?** Follow `PORTING.md`:
    - sort the code into three groups: runs as is, rewrite, or can't port;
    - tell the user in one or two sentences what will be dropped;
    - then write the port.
-5. **Write one complete file:**
+6. **Write one complete file:**
    - the header (`@name`, `@id`, `@version`, `@description`, `@author`);
    - a settings page for anything the user may want to change;
    - errors shown with a toast.
-6. **Check it against the safety rules** below and the porting checklist, if it's a port.
-7. **Tell the user how to install it:** save it as `<id>.js` (or `.plugin`), then use Settings ▸ AlkuGram ▸
-   Plugins ▸ From File. Another way is to send the file to Saved Messages and tap it (or touch and hold it and
-   pick “Install Plugin”).
+7. **Check it against the safety rules** below and the porting checklist, if it's a port.
+8. **Tell the user how to install it:** save it as `<id>.js` (or `.plugin`), then tap the AlkuGram logo at the top of
+   Chats ▸ Plugins ▸ From File (Android: From a File). Another way is to send the file to Saved Messages, touch and
+   hold it and pick “Install Plugin” (on Android a tap works too).
 
 ## Safety rules (the AlkuGram scanner flags these)
 
@@ -61,7 +63,11 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 
 ## Platform limits to remember
 
-- **One API on both platforms:** iPhone and Android run the same JS and Python API.
+- **One API on both platforms:** iPhone and Android run the same JS and Python API (checked against iPhone 336 and
+  Android 69). The iPhone App Store build has no plugins at all.
+- **Log with `console.log`:** `AlkuGram.log` exists only on Android and throws on iPhone.
+- **Muted chats:** `onIncoming` gets their messages on Android and on iPhone 328+. iPhone reports only the
+  active account.
 - **No Java bridge, even on Android:** `android.*`, `java` proxies (`jclass`, `dynamic_proxy`) and `hook_utils`
   fail everywhere. `org.telegram.tgnet.TLRPC` is emulated and works.
 - **Python hooks:** only `on_send_message_hook` and `MESSAGE_CONTEXT_MENU` items fire. Other menus,
@@ -69,9 +75,9 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 - **Python syntax:** no `try/finally`, no `dict(another_dict)` (copy key by key). The send hooks get 2 seconds;
   `requests` blocks. `hashlib` (md5/sha1/sha256/sha512) works.
 - **Plugins can't draw:** no custom UI beyond the settings rows, menus, dialogs (JS) and toasts. The exception is
-  experimental: on iPhone test builds 294+ (not TestFlight or the App Store) and Android 65+ a JS plugin can open
-  whole native screens written in Loom (`AlkuGram.ui.openLoom`, `AlkuGram.settingsLoom`, see `PLUGIN_API.md`; Android
-  draws a subset). Use it only when the user is on such a build, and guard it with `if (AlkuGram.ui.openLoom)`.
+  experimental: on iPhone 294+ and Android 65+ a JS plugin can open whole native screens written in Loom
+  (`AlkuGram.ui.openLoom`, `AlkuGram.settingsLoom`). Use only the views `PLUGIN_API.md` lists for both platforms, and
+  guard it with `if (AlkuGram.ui.openLoom)`.
   Plugins change the look only through `alkugram_ui` (iPhone 281+, Android 65+; JS: `AlkuGram.ui.setParticles` /
   `setFilter` / `setFlow` / `setFestive`): particles and emoji rain, a screen tint/vignette/grain, a flowing
   gradient, the NewYear snow and decorations, and (iPhone only, ignored on Android) client options while the plugin
@@ -81,7 +87,8 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
   service tabs (`add_tab`) are iPhone only. Anything else (new buttons elsewhere, layouts, wallpapers) needs a
   native feature: check `CLIENT_FEATURES.md`, and otherwise suggest asking the developers via @AlkuHelperbot.
 - **Background:** `AlkuGram.keepAlive` / `alkugram_ui.keep_alive` keeps the app running after it is minimized, for
-  plugins whose hooks must keep working. It costs battery; use it only when that is the plugin's point.
+  plugins whose hooks must keep working, while the user has Background Activity on. It costs battery; use it only when
+  that is the plugin's point.
 - **Replies:**
   - in `onOutgoing`, `chat.replyToId` is the id of the message being answered (missing when there is none); in
     Python it is `params.replyToMsg`;
@@ -95,7 +102,8 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
     (supergroups are `"channel"`);
   - `sendRequest` takes them for `peer` / `channel` / `user_id` on iPhone 308+; for older iPhone builds convert
     group and channel ids to Bot API form, as `resolveChat` in `examples/delete_my_messages.js` does;
-  - Python uses Bot API-style dialog ids (`-100…` for channels).
+  - Python, `track.chat_id` and the `peer` of `AlkuGram.player.sendTrack` use Bot API-style dialog ids (`-100…` for
+    channels), not `chat.id`.
 
 ## Answering “can AlkuGram do X?”
 

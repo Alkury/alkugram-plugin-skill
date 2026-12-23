@@ -1,0 +1,60 @@
+title "Settings"
+import alku
+
+// A flat list without cards: rows 44 high, round icons, no pictures of its own.
+state window = ["top": 0, "bottom": 0, "tabs": false] from alku.window()
+state sections = [] from alku.settings()
+
+component Icon(r) {
+    if r.kind == "account" {
+        Media("account:\(r.id)").frame(width: 28, height: 28)
+    } else {
+        if r.kind == "action" {
+            ZStack { Image(r.icon).frame(width: 22, height: 22).color(.accent) }.frame(width: 28, height: 28)
+        } else {
+            if r.plain {
+                Image(r.icon).frame(width: 28, height: 28)
+            } else {
+                ZStack {
+                    Image(r.icon).frame(width: 18, height: 18).color("#FFFFFF")
+                }.frame(width: 28, height: 28).gradient(colors: [r.top, r.bottom], angle: 90).cornerRadius(14)
+            }
+        }
+    }
+}
+
+component Row(r) {
+    HStack(spacing: 0) {
+        Icon(r: r)
+        Text(r.title).font(size: 15).color(r.kind == "action" ? .accent : .text).lineLimit(1).margin(leading: 14)
+        if r.badge != "" {
+            Text(r.badge).font(size: 10, weight: .medium).color(.badgeText).lineLimit(1).padding(h: 4, v: 2).background(.badge).cornerRadius(4).margin(leading: 6)
+        }
+        Spacer()
+        if r.value != "" {
+            Text("\(r.value)\(r.fraction)").font(size: 14).color(.secondary).lineLimit(1)
+        }
+    }.frame(height: 44).padding(h: 16).fillWidth().pressColor(.pressed).onTap { alku.open(r.id) }.accessibilityLabel(r.title).id("row-\(r.id)")
+}
+
+ScrollView {
+    VStack(spacing: 0) {
+        Media("header").fillWidth().id("header")
+        for s, n in slice(sections, 0, 40) key s.id {
+            VStack(alignment: .leading, spacing: 0) {
+                if n > 0 { Rect().fill(.background).frame(height: 8).fillWidth() }
+                if s.title != "" {
+                    Text(s.title).font(size: 13, weight: .semibold).color(.accent).padding(h: 16, top: 10, bottom: 4)
+                }
+                for r in slice(s.rows, 0, 60) key r.id {
+                    if r.kind == "notice" {
+                        Media("notice").fillWidth()
+                    } else {
+                        Row(r: r)
+                    }
+                }
+            }.fillWidth().background(.card)
+        }
+        Text(l10n("version")).font(size: 12).color(.secondary).textAlign(.center).padding(h: 16, v: 14).onTap { alku.open("version") }.id("version")
+    }.fillWidth()
+}.contentInsets(bottom: window.bottom).background(.background)

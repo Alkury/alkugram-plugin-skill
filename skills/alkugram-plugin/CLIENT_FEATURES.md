@@ -5,8 +5,16 @@ writing a plugin: if a feature below already does the job, point the user to it 
 never write a plugin that fights one of these settings. Paths starting with “AlkuGram ▸” are in AlkuGram Settings
 (tap the AlkuGram logo in the chat list header). On both platforms the settings are grouped into pages: Privacy,
 Deleted and Edited, Chats, Media and Sound, TON, Gifts and Numbers, Appearance, Block All Members (iPhone 307+ also
-Dynamic Island). Plugins stays on the first screen; on Android so do Background Activity, Push Notifications and
-Report a Problem. “—” means the platform doesn't have the feature yet.
+Dynamic Island). Plugins and Report a Problem stay on the first screen; on Android so do Background Activity and
+Push Notifications. “—” means the platform doesn't have the feature yet; “331+” is the first build that has it.
+Checked against iPhone build 336 and Android build 69.
+
+On Android the paths depend on the skin. The iOS skin has no AlkuGram row in Settings (only the logo in Chats opens
+it), but Settings itself has Background Activity, LARP, Bottom Bar and Restore Conversations. The Built-in skin
+keeps the AlkuGram row, and calls Appearance “Chat Settings”.
+
+The App Store build for iPhone leaves some features out, among them plugins, hidden messages, LARP and writing as
+other accounts.
 
 A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the only interface.
 
@@ -20,9 +28,9 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Invisible mode | You do not appear online, even after sending a message, and “typing…” is not shown: people see “last seen … ago”. | AlkuGram ▸ Privacy ▸ Invisible mode | AlkuGram ▸ Privacy ▸ Invisible mode |
 | Offline when minimized | Minimize AlkuGram and you show as offline to everyone right away, even with always-on background activity. Typing and background activity keep working. On by default. | AlkuGram ▸ Privacy ▸ Offline When Minimized | AlkuGram ▸ Privacy ▸ Offline When Minimized |
 | Always online | You stay online while the app is running, including in the background. This cannot be combined with invisible mode. | AlkuGram ▸ Privacy ▸ Always online | AlkuGram ▸ Privacy ▸ Always online |
-| Show that I use AlkuGram | Other AlkuGram users see an “Alk” badge by your name and the style of your wallet card. Only a hash of your ID is sent to the server. | AlkuGram ▸ Privacy ▸ Show that I use AlkuGram | AlkuGram ▸ Privacy ▸ Show that I use AlkuGram |
+| Show that I use AlkuGram | Other AlkuGram users see an “Alk” badge by your name and the style of your wallet card. | AlkuGram ▸ Privacy ▸ Show that I use AlkuGram | AlkuGram ▸ Privacy ▸ Show that I use AlkuGram |
 | Saving in restricted chats | Download media, copy text, and take screenshots where that is blocked, including private chats. Forwarding from there sends your own copy with a link to the original. Secret chats stay protected. | AlkuGram ▸ Chats ▸ Save in restricted chats | AlkuGram ▸ Chats ▸ Save in restricted chats |
-| Hidden messages | To everyone in the chat the message looks ordinary (“ok”, “👍”), while AlkuGram users see the real text. End-to-end encrypted; compare keys in the person’s profile ▸ AlkuGram ▸ Verify Keys. | Hold Send ▸ Hidden Message; on/off — AlkuGram ▸ Privacy ▸ Hidden messages | Hold Send ▸ Hidden Mode; on/off — AlkuGram ▸ Privacy ▸ Hidden Messages |
+| Hidden messages | To everyone in the chat the message looks ordinary (“ok”, “👍”), while AlkuGram users see the real text. Private chats and groups. It stays on for the chat until you hold Send ▸ Turn Off Hidden Mode. On iPhone 336+ captions and repeated sends are hidden too, links get no preview, drafts stay on the device, and text that can't be hidden (long or rich text, edits) isn't sent. | Hold Send ▸ Hidden Message; on/off — AlkuGram ▸ Privacy ▸ Hidden messages | Hold Send ▸ Hidden Message; on/off — AlkuGram ▸ Privacy ▸ Hidden Messages |
 | Hidden chats | Chats removed from the main list. They open with biometrics; from here you can open a chat or put it back. | AlkuGram ▸ Privacy ▸ Hidden chats | AlkuGram ▸ Privacy ▸ Hidden chats |
 | Ask for biometrics again | How long a protected chat or folder stays open: every time, until you leave the app, or for minutes or hours. | AlkuGram ▸ Privacy ▸ Ask for Face ID again | AlkuGram ▸ Privacy ▸ Ask for fingerprint |
 
@@ -37,6 +45,7 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Smart edit | The latest edit only: removed words are struck through in the text, new words are highlighted. | AlkuGram ▸ Deleted and Edited ▸ Edit history ▸ Smart edit | AlkuGram ▸ Deleted and Edited ▸ Edit history ▸ Smart edit |
 | Edits and deletions from bots | The same for bot messages. Off — bots behave as in regular Telegram. | AlkuGram ▸ Deleted and Edited ▸ Edits and deletions from bots | AlkuGram ▸ Deleted and Edited ▸ Edits and deletions from bots |
 | One-time media | View-once and disappearing photos and videos are kept for you. Clearing the cache does not remove them — only a manual delete here does. | Settings ▸ Data and Storage ▸ Storage Usage ▸ One-time photos and videos | AlkuGram ▸ Deleted and Edited ▸ One-time media |
+| Deleted messages in storage | How much space kept deleted messages take, by kind (photos, videos, text…) and by chat, with deletion of the ones you pick. | Settings ▸ Data and Storage ▸ Deleted Messages, or AlkuGram ▸ Deleted and Edited ▸ Deleted Messages in Storage (331+) | — |
 
 ## 💬 Chats (setting)
 
@@ -78,7 +87,7 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Hide avatars in groups | No sender avatars next to messages. | AlkuGram ▸ Appearance ▸ Hide avatars in groups | AlkuGram ▸ Appearance ▸ Hide avatars in groups |
 | Hide stories | Removes stories above the chat list. | AlkuGram ▸ Appearance ▸ Hide stories | AlkuGram ▸ Appearance ▸ Hide stories |
 | Hide the “All Chats” folder | Only your own folders stay above the chat list. The “All Chats” menu (editing and reordering folders) moves to the leftmost folder — bring “All Chats” back from there. | AlkuGram ▸ Appearance ▸ Hide “All Chats” Folder | AlkuGram ▸ Appearance ▸ Hide “All Chats” Folder |
-| Monochrome | A black-and-white theme like Telegram for Mac: icons in Settings turn grey too, and words added in an edit are underlined. | Settings ▸ Appearance ▸ Monochrome | Settings ▸ Chat Settings ▸ the Monochrome theme card |
+| Monochrome | A black-and-white theme like Telegram for Mac: icons in Settings turn grey too, and words added in an edit are underlined. | Settings ▸ Appearance ▸ Monochrome | Settings ▸ Appearance (Built-in skin: Chat Settings) ▸ the Monochrome theme card |
 | ID in profiles | Hide the “ID · DC · registration date” row in profiles. | AlkuGram ▸ Appearance ▸ ID in Profiles | AlkuGram ▸ Appearance ▸ ID in Profiles |
 | Stories on avatars in chats | A ring around the avatar of a sender who has stories; watched ones in grey. | AlkuGram ▸ Appearance ▸ Stories on Avatars in Chats | AlkuGram ▸ Appearance ▸ Stories on Avatars in Chats |
 | Open stories from the avatar | Tapping an avatar with a ring opens the stories. If the sender’s name isn’t shown nearby (a photo alone, say), the profile opens. | AlkuGram ▸ Appearance ▸ Open Stories from the Avatar | AlkuGram ▸ Appearance ▸ Open Stories from the Avatar |
@@ -88,6 +97,9 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Image under the island | A picture, black, neon, or a gradient around the Dynamic Island (or the notch). It shows up on screenshots, with an AlkuGram label. | AlkuGram ▸ Dynamic Island | — |
 | Label under the island | The AlkuGram label is visible on the screen, not only in screenshots. | AlkuGram ▸ Dynamic Island ▸ Label under the island | — |
 | English interface | Every AlkuGram feature is translated into English — it follows the app language. | Settings ▸ Language ▸ English | Settings ▸ Language ▸ English |
+| Skins | A skin replaces the look of Settings and of the chat list's rows: Built-in, iOS, or an imported `.alkuskin` file. Create copies the current skin to edit on a computer; hold a card to export or delete it. Skins aren't plugins: the `alkugram-skin` skill writes them. Choosing iOS is the same setting as “iOS design”. | — | Settings ▸ Appearance ▸ Skin (Built-in skin: Settings ▸ Chat Settings ▸ Skin), 69+ |
+| Change the profile photo | Set or change your photo right on the appearance screen. | Settings ▸ Change Profile Photo | Settings ▸ Appearance (Built-in skin: Chat Settings) ▸ Change Profile Photo, 69+ |
+| Highest refresh rate | The app asks for the screen's fastest mode, such as 120 or 144 Hz. No setting. | — | ✓ (69+) |
 
 ## 🔋 Background and notifications (setting)
 
@@ -104,9 +116,9 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 
 | Feature | What it does | iOS | Android |
 | --- | --- | --- | --- |
-| Camera controls | Resolution and frame rate, separately for the back and front cameras. *Android:* Resolution and frame rate of the main and front cameras for story videos. | Settings ▸ Camera Controls | AlkuGram ▸ Media and Sound ▸ Camera controls |
-| Video message quality | Low (as in Telegram, 400×400), medium (512×512), or high (640×640) — better quality, but a shorter recording. *Android:* As in Telegram, medium (up to 27 s), or high (up to 14 s). | Settings ▸ Camera Controls ▸ Recording Bitrate | AlkuGram ▸ Media and Sound ▸ Camera controls ▸ Video message quality |
-| Video messages from the back camera | A video message starts recording on the back camera. | Settings ▸ Camera Controls ▸ Video messages from the back camera | — |
+| Camera controls | Resolution and frame rate, separately for the back and front cameras. *Android:* Resolution and frame rate of the main and front cameras for story videos. | Settings ▸ Camera Control | AlkuGram ▸ Media and Sound ▸ Camera controls |
+| Video message quality | Low (as in Telegram, 400×400), medium (512×512), or high (640×640) — better quality, but a shorter recording. *Android:* As in Telegram, medium (up to 27 s), or high (up to 14 s). | Settings ▸ Camera Control ▸ Recording Bitrate | AlkuGram ▸ Media and Sound ▸ Camera controls ▸ Video message quality |
+| Video messages from the back camera | A video message starts recording on the back camera. | Settings ▸ Camera Control ▸ Video messages from the back camera | — |
 | LARP | An official badge, an organization badge, and a phone number of your choice on your profile. Only you can see them — useful for screenshots and streams. | Settings ▸ LARP | AlkuGram ▸ Appearance ▸ LARP |
 
 ## 🧩 Plugins and more (setting)
@@ -123,8 +135,8 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Blocking members: exceptions | Who to skip when blocking everyone: contacts, admins, bots. | AlkuGram ▸ Block All Members ▸ Do not block contacts / admins / bots | AlkuGram ▸ Block All Members ▸ Do not block contacts / admins / bots |
 | Updates | When a new build comes out, a Download button appears in Settings. | AlkuGram ▸ Update available | AlkuGram ▸ Update available |
 | Bottom bar | Up to three tabs or pinned chats between Chats and Settings. The search button on the right can be turned off. | Settings ▸ Bottom Bar | AlkuGram ▸ Appearance ▸ Bottom Bar |
-| Restore conversations | Reloads the chat list, folders and recent messages from the server if chats went missing from the list. Runs in the background with a progress bar. | Settings ▸ Restore Conversations | AlkuGram ▸ Deleted and Edited ▸ Restore conversations |
-| Show hints again | Shows the hints again on screens that have hidden features. | AlkuGram ▸ Show hints again | AlkuGram ▸ Show hints again |
+| Restore conversations | iPhone 331+: a menu that reloads the chat list, downloads the full history from the server, finds groups and channels you left, and saves a copy on the device that survives logging out (not reinstalling). It lists every chat this device still has, also ones deleted from the chat list, to open read-only. *Android:* Only reloads the chat list, folders and recent messages from the server. | Settings ▸ Restore Conversations, or AlkuGram ▸ Deleted and Edited ▸ Restore Conversations | AlkuGram ▸ Deleted and Edited ▸ Restore conversations |
+| Show hints again | Shows the hints again on screens that have hidden features. | AlkuGram ▸ Show Tips Again | AlkuGram ▸ Show hints again |
 | Report a problem | A diagnostics file goes to @AlkuHelperbot: settings, signature, notifications. It has no messages or contacts. Crash reports go there too. | AlkuGram ▸ Report a Problem | AlkuGram ▸ Report a Problem |
 
 ## 💬 In chats (works without setup)
@@ -137,7 +149,7 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Comments on posts with buttons | Telegram doesn’t open comments on a post with buttons, although they are in the discussion group. AlkuGram finds the post’s copy in the group and opens its comments. | Under a channel post ▸ Comments | — |
 | Account order | Accounts can be reordered: the order changes both in Settings and in the account switcher. | Settings ▸ hold an account ▸ Move Up / Move Down | Settings ▸ hold an account ▸ Move Up / Move Down |
 | Forward to Comments | Forward into the comments of any channel post: pick the channel, open the post's comments, and the message is ready to send. Telegram does not allow a forward with its author there, so it goes as a copy from you. | Forward ▸ channel ▸ To a Post's Comments | — |
-| Write as other accounts | A paid Stars subscription: in groups your other AlkuGram accounts appear in the “Send As” menu, and you can write as them without switching. | Group ▸ the avatar left of the input field | Group ▸ the Send As avatar next to the input field |
+| Write as other accounts | A paid monthly Stars subscription: in groups your other AlkuGram accounts appear in the “Send As” menu, and you can write as them without switching. iPhone 336+ refuses to send inline bot results this way. | Group ▸ the avatar left of the input field | Group ▸ the Send As avatar next to the input field |
 | Music in inline bots | Tracks in inline bot results play right in the list, with a ▶︎/⏸ button. | Inline bot results | Inline bot results |
 | One-Time Forward | A forwarded photo or video goes as view-once: the recipient opens it once. | Forward ▸ hold the forward bar above the input field ▸ Make One-Time | Forward ▸ tap the forward bar above the input field ▸ Make One-Time |
 | Select from this author | Selects this member’s messages in the chat. *Android:* Selects this member’s messages in the chat (up to 100 — an Android limit). | In a group, hold a message ▸ Select from this author | In a group, hold a message ▸ Select from this author |
@@ -153,6 +165,7 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | All scheduled | All scheduled messages of a group with topics on one screen, including those from deleted topics that would otherwise still be sent. Delete them one by one, or all from deleted topics at once. | — | Group with topics ▸ ⋮ ▸ All scheduled |
 | Notifications clear themselves | When you open a chat, its notifications leave the screen, even in spy mode. | Open the chat | Open the chat |
 | Replies to my story | A Replies tab in your story's viewers list collects the private replies to it; a row opens the reply in that chat. | ✓ (not in the catalog) | Your story ▸ viewers ▸ Replies |
+| Membership notices | “Joined”, “added” and “removed” notices can be selected, copied and deleted like messages. | Hold the notice (331+) | — |
 
 ## ✉️ Messages (works without setup)
 
@@ -171,12 +184,16 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | User ID | Numeric ID, data center and registration month: exact when Telegram shows it, otherwise estimated from the ID. Tap to copy the ID. *Android:* Numeric ID, data center and registration month: exact when Telegram shows it, otherwise estimated from the ID. Tap to copy the ID. | Profile: the first line on the card | Profile: the first line on the card |
 | Search by ID | Type a numeric ID in chat search to find a user without a username. tg://user?id= links open the profile too. | Chat list search | Chat list search |
 | Wallet balance | The balance of the linked Gram wallet; a tap opens the wallet card. | Profile: “Balance” under the status | Profile: “Balance” under the status |
-| Username card | Tap a purchased username to open its card: a color picked by the name, the purchase date, the price in TON and in dollars at that day's rate, a Fragment link. | Profile ▸ a purchased username | Profile ▸ a purchased username |
+| Username card | Tap a purchased username to open its card: a color picked by the name, the purchase date, the price in TON and in dollars at that day's rate, a Fragment link. On iPhone 331+ swipe between the person's purchased usernames. | Profile ▸ a purchased username | Profile ▸ a purchased username |
 | Alk badge | This person uses AlkuGram too. | Profile: after the status | Profile: after the status |
 | Where a number and usernames come from | Owned, probably owned, rented or for sale — who holds a +888 number or a username on the blockchain. The mark also shows on the main username’s card in the Share sheet. | Profile: under the number and usernames | Profile: under the number and usernames |
 | Gifts on rent | Gifts on a rental contract are marked in red. | Profile ▸ Gifts | Profile ▸ Gifts |
 | Detailed rating | When pending points will count (for each purchase separately) and how many stars are left until the next levels. | Profile ▸ rating level | Profile ▸ rating level |
 | Paid messages | Whether to ask for the price before every message you send to the group. | Group profile ▸ Paid message confirmation | Group profile ▸ Paid message confirmation |
+| Expired and deleted stories | A person's stories that expired or were deleted, if this device saw them. Nothing is asked of the server. | Profile ▸ the ⏳ Expired tab (331+) | — |
+| Color of a username | Preview the card color a purchased username gets. | Share sheet of a t.me/username link ▸ … ▸ Username color (331+) | — |
+| Profile opens out of the chat header | The profile grows out of the chat's title and shrinks back into it, following the finger. | ✓ (Telegram's own animation) | Tap the chat's title; iOS skin only, 69+ |
+| Gifts around the avatar | Pinned gifts orbit the avatar in profiles and in Settings. | ✓ (Telegram's own header) | In every skin, 69+ |
 
 ## 🎵 Music and storage (works without setup)
 

@@ -11,7 +11,7 @@
     {
       "name": "alkugram-plugin",
       "source": "./",
-      "description": "Write, port and check AlkuGram plugins for iPhone and Android."
+      "description": "Write, port and check AlkuGram plugins for iPhone and Android, and make skins for Android."
     }
   ]
 }

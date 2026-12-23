@@ -1,8 +1,8 @@
 // @name Loom: пример экрана
 // @id loom-demo
-// @version 1.0
+// @version 1.0.1
 // @min_version 13.3
-// @description Экран настроек и карточка, написанные на Loom (язык интерфейса Telegram) и нарисованные нативно — пример AlkuGram.settingsLoom и AlkuGram.ui.openLoom. Требует AlkuGram для iPhone, тестовая сборка 294+
+// @description Экран настроек и карточка, написанные на Loom (язык интерфейса Telegram) и нарисованные нативно — пример AlkuGram.settingsLoom и AlkuGram.ui.openLoom. Требует AlkuGram для iPhone 294+ или Android 65+
 // @author AlkuGram
 
 // The settings page. emit("setting", key, value) saves the setting by itself; the page opens with `state`.

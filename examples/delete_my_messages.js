@@ -1,6 +1,6 @@
 // @name Удалить мои сообщения
 // @id delete-my-messages
-// @version 1.0
+// @version 1.0.1
 // @min_version 13.0
 // @description Удаляет у всех участников все ваши сообщения в группе, где вы сейчас. Запуск: команда .wipe в группе или пункт «Удалить все мои сообщения здесь» в меню сообщения; повторная команда останавливает. Ищет ваши сообщения и удаляет их, поэтому при установке будет предупреждение о чтении истории и удалении сообщений. Ничего никуда не отправляет.
 // @author AlkuGram
@@ -208,7 +208,7 @@ async function wipe(target, title) {
       AlkuGram.toast("Остановлено. Удалено: " + state.deleted);
     } else {
       AlkuGram.toast("Ошибка: " + t + ". Удалено: " + state.deleted);
-      AlkuGram.log("delete-my-messages:", t);
+      console.log("delete-my-messages:", t);
     }
   }
   delete running[target.key];

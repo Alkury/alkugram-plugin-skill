@@ -1,0 +1,8 @@
+{
+  "id": "compact",
+  "name": "Compact",
+  "version": 1,
+  "engine": 24,
+  "screens": ["settings", "chats"],
+  "palette": { "accent": "#7C5CFF" }
+}

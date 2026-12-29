@@ -5,7 +5,9 @@ set -e
 BASE="https://raw.githubusercontent.com/Alkury/alkugram-plugin-skill/main/skills"
 FILES="alkugram-plugin/SKILL.md alkugram-plugin/PLUGIN_API.md alkugram-plugin/CLIENT_FEATURES.md
 alkugram-plugin/PORTING.md alkugram-skin/SKILL.md alkugram-skin/SKIN_FORMAT.md alkugram-skin/LOOM.md
-alkugram-skin/alku.json alkugram-skin/scripts/alkuskin.py
+alkugram-skin/STYLE.md alkugram-skin/theme-keys.txt alkugram-skin/alku.json alkugram-skin/scripts/alkuskin.py
+alkugram-skin/examples/sakura/manifest.json alkugram-skin/examples/sakura/tab-chats.png
+alkugram-skin/examples/sakura/tab-settings.png
 alkugram-skin/examples/compact/manifest.json alkugram-skin/examples/compact/settings.loom
 alkugram-skin/examples/compact/chats.loom alkugram-skin/examples/ios/manifest.json
 alkugram-skin/examples/ios/settings.loom alkugram-skin/examples/ios/chats.loom"

@@ -20,12 +20,18 @@ import zipfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent
-ENGINE = 24
+MIN_ENGINE, ENGINE = 24, 35  # build 69 takes only 24
 SCREENS = ("settings", "chats")
-MAX_FILES, MAX_FILE, MAX_PACKAGE = 64, 512 * 1024, 2 * 1024 * 1024
+MAX_FILES, MAX_FILE, MAX_PHOTO, MAX_PACKAGE = 64, 512 * 1024, 1536 * 1024, 2 * 1024 * 1024
 ID = re.compile(r"[a-z0-9][a-z0-9_.-]{0,40}\Z")
-FILE = re.compile(r"[a-z0-9_-]{1,40}\.(loom|json|png)\Z")
+FILE = re.compile(r"[a-z0-9_-]{1,40}\.(loom|json|png|jpg)\Z")
 PNG = b"\x89PNG\r\n\x1a\n"
+HEX = re.compile(r"#[0-9a-fA-F]{6}\Z")
+HEX_ALPHA = re.compile(r"#(?:[0-9a-fA-F]{2})?[0-9a-fA-F]{6}\Z")
+SINGLE = ("accent", "background", "card", "text", "secondary", "separator", "onAccent", "bubbleIn", "bubbleInText", "bubbleOutText")
+FONTS = ("inter", "rubik", "golos", "manrope", "montserrat", "nunito", "opensans", "raleway", "exo2", "comfortaa", "jetbrains")
+TABS = ("chats", "news", "contacts", "calls", "settings", "profile")
+MAX_WALLPAPER_SIDE, MAX_TAB_SIDE = 4096, 512
 COLORS = {"text", "secondary", "background", "card", "separator", "chevron", "pressed", "accent", "badge", "badgeText", "clear"}
 COLOR_CALL = re.compile(r"\.(?:color|foreground|background|fill|tint|pressColor|border|borderColor|pressTint)\(\s*\.([A-Za-z]\w*)")
 FUNCTIONS = {"settings": {"window", "profile", "settings", "open"}, "chats": {"row"}}
@@ -33,7 +39,7 @@ PARTS = ("row", "avatar", "name", "date", "text", "badge", "line")
 TEXTS = ("name", "date", "text", "author")
 INSTALL = ("loom-compile not found: the pages were NOT compiled. Install it once (needs Rust, https://rustup.rs):\n"
            "  cargo install --git https://github.com/TelegramMessenger/loom-rs "
-           "--rev 2629f7629b4c42e68063b8ef37b1c508663f6666 loom-compile")
+           "--rev a6a0e2f5fe340fbb8d957f76aa40f8be8737c182 loom-compile")
 
 
 def is_int(value):
@@ -59,16 +65,17 @@ def check_manifest(data, errors, warnings):
         errors.append("manifest.json: id must be 1-41 of a-z 0-9 _ . - and start with a letter or a digit")
     elif skin in ("builtin", "ios"):
         errors.append(f"manifest.json: the id {skin} belongs to a built-in skin")
-    if manifest.get("engine") != ENGINE:
-        errors.append(f"manifest.json: engine must be {ENGINE}")
+    engine = manifest.get("engine")
+    if not is_int(engine) or not MIN_ENGINE <= engine <= ENGINE:
+        errors.append(f"manifest.json: engine must be {ENGINE}, or {MIN_ENGINE} for a skin that must work in build 69")
     name = manifest.get("name")
     if not isinstance(name, str) or not name.strip() or len(name.strip()) > 40:
         warnings.append("manifest.json: name must be 1-40 characters, or the app shows the id")
     if not is_int(manifest.get("version", 1)):
         errors.append("manifest.json: version must be a whole number")
-    screens = manifest.get("screens")
-    if not isinstance(screens, list) or not screens:
-        errors.append('manifest.json: screens must be a list, such as ["settings", "chats"]')
+    screens = manifest.get("screens", [])
+    if not isinstance(screens, list):
+        errors.append('manifest.json: screens must be a list, such as ["settings", "chats"] or []')
         screens = []
     for screen in screens:
         if screen not in SCREENS:
@@ -77,13 +84,143 @@ def check_manifest(data, errors, warnings):
     if not isinstance(palette, dict):
         errors.append("manifest.json: palette must be an object")
         palette = {}
-    if "accent" in palette and not re.match(r"#[0-9a-fA-F]{6}\Z", str(palette["accent"])):
+    if "accent" in palette and not HEX.match(str(palette["accent"])):
         warnings.append("manifest.json: palette.accent must be #RRGGBB, or the app ignores it")
     for key in palette:
         if key != "accent":
             warnings.append(f"manifest.json: palette.{key} is ignored, only accent is read")
     manifest["screens"] = [s for s in screens if s in SCREENS]
     return manifest
+
+
+def picture_size(data):
+    """(width, height) of a PNG or a JPEG, or None."""
+    if data.startswith(PNG) and data[12:16] == b"IHDR" and len(data) >= 24:
+        return int.from_bytes(data[16:20], "big"), int.from_bytes(data[20:24], "big")
+    if not data.startswith(b"\xff\xd8"):
+        return None
+    at = 2
+    while at + 9 <= len(data):
+        if data[at] != 0xFF:
+            return None
+        marker = data[at + 1]
+        if marker == 0xFF:
+            at += 1
+        elif marker == 0x01 or 0xD0 <= marker <= 0xD8:
+            at += 2
+        elif 0xC0 <= marker <= 0xCF and marker not in (0xC4, 0xC8, 0xCC):
+            return int.from_bytes(data[at + 7:at + 9], "big"), int.from_bytes(data[at + 5:at + 7], "big")
+        else:
+            at += 2 + int.from_bytes(data[at + 2:at + 4], "big")
+    return None
+
+
+def contrast(a, b):
+    def light(color):
+        parts = [int(color[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        red, green, blue = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in parts]
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def check_palette(theme, palette, files, errors, warnings):
+    where = f"style.{theme}"
+    if not isinstance(palette, dict):
+        errors.append(f"{where}: must be an object")
+        return
+    for name in sorted(set(palette) - set(SINGLE) - {"bubbleOut", "wallpaper", "keys"}):
+        warnings.append(f"{where}.{name} is ignored, the app has no such color")
+    good = {}
+    for name in SINGLE:
+        if name in palette:
+            if isinstance(palette[name], str) and HEX.match(palette[name]):
+                good[name] = palette[name]
+            else:
+                errors.append(f"{where}.{name}: {palette[name]!r} is not #RRGGBB")
+    for name in ("bubbleOut", "wallpaper"):
+        value = palette.get(name)
+        if name not in palette:
+            continue
+        if name == "wallpaper" and isinstance(value, str) and not value.startswith("#"):
+            if not FILE.match(value) or not value.endswith((".png", ".jpg")):
+                errors.append(f"{where}.wallpaper: {value!r} is not a .jpg or .png file name")
+            elif value not in files:
+                errors.append(f"{where}.wallpaper: {value} is missing")
+            else:
+                size = picture_size(files[value])
+                if not size or not 0 < min(size) <= max(size) <= MAX_WALLPAPER_SIDE:
+                    errors.append(f"{value}: not a picture, or a side over {MAX_WALLPAPER_SIDE} pixels")
+            continue
+        colors = [value] if isinstance(value, str) else value
+        if not isinstance(colors, list) or not 1 <= len(colors) <= 4 or not all(isinstance(c, str) and HEX.match(c) for c in colors):
+            errors.append(f"{where}.{name}: must be #RRGGBB or a list of 1 to 4 of them")
+        else:
+            good[name] = colors
+    keys = palette.get("keys", {})
+    if not isinstance(keys, dict):
+        errors.append(f"{where}.keys: must be an object")
+        keys = {}
+    known = set((HERE / "theme-keys.txt").read_text(encoding="utf-8").split())
+    for name, value in keys.items():
+        if name not in known:
+            errors.append(f"{where}.keys: unknown color {name}, see theme-keys.txt")
+        if not isinstance(value, str) or not HEX_ALPHA.match(value):
+            errors.append(f"{where}.keys.{name}: {value!r} is not #RRGGBB or #AARRGGBB")
+    pairs = [("text", "card", 4.5), ("text", "background", 4.5), ("secondary", "card", 2.5), ("accent", "card", 2.5),
+             ("accent", "background", 2.5), ("onAccent", "accent", 2.5), ("bubbleInText", "bubbleIn", 4)]
+    pairs = [(a, good[a], b, good[b], least) for a, b, least in pairs if a in good and b in good]
+    if "bubbleOutText" in good:
+        pairs += [("bubbleOutText", good["bubbleOutText"], "bubbleOut", color, 3) for color in good.get("bubbleOut", [])]
+    for a, first, b, second, least in pairs:
+        ratio = contrast(first, second)
+        if ratio < least:
+            warnings.append(f"{where}: {a} {first} is hard to read on {b} {second} (contrast {ratio:.1f}, want {least})")
+
+
+def check_style(manifest, files, errors, warnings):
+    tabs = [name for name in files if name.startswith("tab-")]
+    for name in sorted(tabs):
+        size = picture_size(files[name])
+        if name not in {f"tab-{tab}.png" for tab in TABS}:
+            warnings.append(f"{name}: no such tab; there are {', '.join(TABS)}, all .png")
+        elif not size or max(size) > MAX_TAB_SIDE:
+            warnings.append(f"{name}: ignored by the app, it must be a PNG up to {MAX_TAB_SIDE}x{MAX_TAB_SIDE}")
+    if "style" not in manifest:
+        if not manifest["screens"] and not tabs:
+            warnings.append("manifest.json: no screens, no style and no tab icons, so the skin changes nothing")
+        if tabs and manifest.get("engine") == MIN_ENGINE:
+            warnings.append("tab icons need build 70: set engine to 35, or build 69 installs the skin without them")
+        return
+    style = manifest["style"]
+    if not isinstance(style, dict):
+        errors.append("manifest.json: style must be an object")
+        return
+    if manifest.get("engine") == MIN_ENGINE:
+        warnings.append("manifest.json: style needs build 70: set engine to 35, or build 69 installs the skin without its style")
+    for name in sorted(set(style) - {"light", "dark", "bubbleRadius", "glass", "font", "tintTabs"}):
+        warnings.append(f"style.{name} is ignored, the app doesn't read it")
+    for theme in ("light", "dark"):
+        if theme in style:
+            check_palette(theme, style[theme], files, errors, warnings)
+        elif "light" in style or "dark" in style:
+            warnings.append(f"style: no {theme}, so {theme} themes keep their own colors")
+    radius = style.get("bubbleRadius", 0)
+    if not is_int(radius) or not 0 <= radius <= 17:
+        errors.append("style.bubbleRadius: must be a whole number, 0 to 17")
+    glass = style.get("glass", {})
+    if not isinstance(glass, dict):
+        errors.append("style.glass: must be an object")
+        glass = {}
+    opacity = glass.get("opacity", 100)
+    if not is_int(opacity) or not 20 <= opacity <= 100:
+        errors.append("style.glass.opacity: must be a whole number, 20 to 100")
+    if not isinstance(glass.get("border", True), bool):
+        errors.append("style.glass.border: must be true or false")
+    if not isinstance(style.get("tintTabs", True), bool):
+        errors.append("style.tintTabs: must be true or false")
+    if "font" in style and style["font"] not in FONTS:
+        errors.append(f"style.font: {style['font']!r} is not one of {', '.join(FONTS)}")
 
 
 def check_page(screen, source, errors, warnings):
@@ -148,11 +285,14 @@ def check(files, compiler):
         return None, ["manifest.json is missing"], warnings
     for name, data in sorted(files.items()):
         if not FILE.match(name):
-            errors.append(f"{name}: not allowed; only .loom, .json and .png, named with a-z 0-9 _ -, no folders")
+            errors.append(f"{name}: not allowed; only .loom, .json, .png and .jpg, named with a-z 0-9 _ -, no folders")
         elif name.endswith(".png") and not data.startswith(PNG):
             errors.append(f"{name}: not a PNG")
-        if len(data) > MAX_FILE:
-            errors.append(f"{name}: {len(data)} bytes, the limit for a file is {MAX_FILE}")
+        elif name.endswith(".jpg") and not data.startswith(b"\xff\xd8"):
+            errors.append(f"{name}: not a JPEG")
+        limit = MAX_PHOTO if name.endswith(".jpg") else MAX_FILE
+        if len(data) > limit:
+            errors.append(f"{name}: {len(data)} bytes, the limit for this file is {limit}")
     if len(files) > MAX_FILES:
         errors.append(f"{len(files)} files, the limit is {MAX_FILES}")
     size = sum(map(len, files.values()))
@@ -160,6 +300,8 @@ def check(files, compiler):
         errors.append(f"{size} bytes unpacked, the limit is {MAX_PACKAGE}")
     manifest = check_manifest(files["manifest.json"], errors, warnings)
     screens = manifest["screens"] if manifest else []
+    if manifest:
+        check_style(manifest, files, errors, warnings)
     for screen in dict.fromkeys(screens):
         name = f"{screen}.loom"
         if name not in files:
@@ -176,7 +318,7 @@ def check(files, compiler):
     for name in files:
         if name.endswith(".loom") and name[:-5] not in screens:
             warnings.append(f"{name}: not listed in screens, the app won't use it")
-    if not compiler:
+    if screens and not compiler:
         warnings.append(INSTALL)
     return manifest, errors, warnings
 
@@ -237,7 +379,7 @@ def main():
     if errors:
         return 1
     if args.command == "check":
-        print("ok" if args.compiler else "ok, except that the pages were not compiled")
+        print("ok" if args.compiler or not manifest["screens"] else "ok, except that the pages were not compiled")
         return 0
     output = args.output or args.path.resolve().parent / f"{manifest['id']}.alkuskin"
     with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:

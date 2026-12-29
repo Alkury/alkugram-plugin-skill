@@ -7,7 +7,7 @@ never write a plugin that fights one of these settings. Paths starting with “A
 Deleted and Edited, Chats, Media and Sound, TON, Gifts and Numbers, Appearance, Block All Members (iPhone 307+ also
 Dynamic Island). Plugins and Report a Problem stay on the first screen; on Android so do Background Activity and
 Push Notifications. “—” means the platform doesn't have the feature yet; “331+” is the first build that has it.
-Checked against iPhone build 336 and Android build 69.
+Checked against iPhone build 336 and Android build 70.
 
 On Android the paths depend on the skin. The iOS skin has no AlkuGram row in Settings (only the logo in Chats opens
 it), but Settings itself has Background Activity, LARP, Bottom Bar and Restore Conversations. The Built-in skin
@@ -97,9 +97,9 @@ A plugin cannot call these features: the plugin API (`PLUGIN_API.md`) is the onl
 | Image under the island | A picture, black, neon, or a gradient around the Dynamic Island (or the notch). It shows up on screenshots, with an AlkuGram label. | AlkuGram ▸ Dynamic Island | — |
 | Label under the island | The AlkuGram label is visible on the screen, not only in screenshots. | AlkuGram ▸ Dynamic Island ▸ Label under the island | — |
 | English interface | Every AlkuGram feature is translated into English — it follows the app language. | Settings ▸ Language ▸ English | Settings ▸ Language ▸ English |
-| Skins | A skin replaces the look of Settings and of the chat list's rows: Built-in, iOS, or an imported `.alkuskin` file. Create copies the current skin to edit on a computer; hold a card to export or delete it. Skins aren't plugins: the `alkugram-skin` skill writes them. Choosing iOS is the same setting as “iOS design”. | — | Settings ▸ Appearance ▸ Skin (Built-in skin: Settings ▸ Chat Settings ▸ Skin), 69+ |
+| Skins | Built-in, iOS, or an imported `.alkuskin` file. A skin changes the layout of Settings and of the chat list's rows and, from build 70, the look of the whole app: colors of the light and dark theme, message bubbles, chat background, corners, glass, font and tab icons. Create copies the chosen skin and opens an editor (70+); hold a card to edit, export or delete it. Skins aren't plugins: the `alkugram-skin` skill writes them. Choosing iOS is the same setting as “iOS design”. | — | Settings ▸ Appearance ▸ Skin (Built-in skin: Settings ▸ Chat Settings ▸ Skin), 69+ |
 | Change the profile photo | Set or change your photo right on the appearance screen. | Settings ▸ Change Profile Photo | Settings ▸ Appearance (Built-in skin: Chat Settings) ▸ Change Profile Photo, 69+ |
-| Highest refresh rate | The app asks for the screen's fastest mode, such as 120 or 144 Hz. No setting. | — | ✓ (69+) |
+| Frame Rate | Auto (the system chooses), Highest, or one of the screen's rates, such as 120 or 144 Hz. | — | AlkuGram ▸ Appearance ▸ Frame Rate, 70+ |
 
 ## 🔋 Background and notifications (setting)
 

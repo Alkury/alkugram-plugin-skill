@@ -1,6 +1,7 @@
 # AlkuGram skins: the package and what a page gets
 
-For AlkuGram for Android, build 69 and later. iPhone and Mac builds don't import these packages.
+For AlkuGram for Android: pages from build 69, the `style` section from build 70. iPhone and Mac builds don't import these
+packages.
 
 ## The package
 
@@ -13,13 +14,15 @@ An `.alkuskin` file is a zip with a flat set of files:
 | `chats.loom` | A row of the chat list, when `screens` lists `chats`. |
 | `preview.png` | Optional. The picture on the skin's card, stretched to the card. |
 | `row-5.png`, … | Optional pictures, see [Pictures](#pictures). |
+| `tab-chats.png`, … | Optional tab icons, see `STYLE.md`. |
+| `night.jpg`, … | Optional chat backgrounds that the `style` names, see `STYLE.md`. |
 
 ```json
 {
   "id": "compact",
   "name": "Compact",
   "version": 1,
-  "engine": 24,
+  "engine": 35,
   "screens": ["settings", "chats"],
   "palette": { "accent": "#7C5CFF" }
 }
@@ -30,21 +33,22 @@ An `.alkuskin` file is a zip with a flat set of files:
 | `id` | 1–41 characters of `a-z 0-9 _ . -`, first a letter or a digit. `builtin` and `ios` are taken. Importing the same id replaces the installed skin. |
 | `name` | Up to 40 characters, shown on the card. |
 | `version` | A whole number. Raise it with every change you share. |
-| `engine` | Exactly `24`. |
-| `screens` | Any of `settings`, `chats`. A screen that isn't listed stays as the app draws it. |
-| `palette.accent` | Optional `#RRGGBB`: the skin's `.accent` and `.badge` in Settings. Without it they follow the user's theme. It doesn't recolor the chat list. |
+| `engine` | The version of Loom the skin needs. Build 70 takes `24` to `35`, build 69 only `24`. Write `35`; `24` only for a skin without a `style` that must also work in build 69. The app writes `35` into the skins it exports. |
+| `screens` | Any of `settings`, `chats`, or `[]`. A screen that isn't listed stays as the app draws it. |
+| `style` | Optional: colors, bubbles, chat background, glass, font. See `STYLE.md`. |
+| `palette.accent` | Optional `#RRGGBB`: the skin's `.accent` and `.badge` in Settings. Without it they follow the `style`, or the user's theme. It doesn't recolor the chat list. With a `style`, leave it out and set `accent` there for each theme. |
 
-Limits: 64 files, 512 KB a file, 2 MB unpacked. File names are up to 40 characters of `a-z 0-9 _ -` plus `.loom`, `.png`
-or `.json`. Any other file, or a page that doesn't compile, and the app refuses the package and says why.
+Limits: 64 files, 512 KB a file (a `.jpg` 1.5 MB), 2 MB unpacked. File names are up to 40 characters of `a-z 0-9 _ -` plus
+`.loom`, `.png`, `.jpg` or `.json`. Any other file, or a page that doesn't compile, and the app refuses the package and says why.
 
-**A skin can't:** change other screens, reach the network or files, read chats, send or delete anything, show its own
-fonts, or import other `.loom` files. For a new color scheme of the whole app, a Telegram theme is the right tool.
+**A skin can't:** change the layout of other screens, reach the network or files, read chats, send or delete anything, bring
+its own fonts, or import other `.loom` files.
 
 **When a page fails** while it runs, the app shows its own screen instead. Settings also keep the app's own look while
 TalkBack is on.
 
 **Built-in or iOS under it.** An imported skin works over the design chosen before it: header, tab bar, icons of the other
-screens and the font come from there. Say which one the skin was made for.
+screens and the font come from there, as long as the `style` doesn't set them. Say which one the skin was made for.
 
 ## `settings.loom`
 
@@ -129,7 +133,7 @@ HStack(spacing: 14) {
 
 ### Colors
 
-Names the app gives; they follow the user's theme, light or dark:
+Names the app gives; they follow the skin's `style` and the user's theme, light or dark:
 
 `.text`, `.secondary`, `.background` (behind cards), `.card`, `.separator`, `.chevron`, `.pressed`, `.accent`, `.badge`,
 `.badgeText`.

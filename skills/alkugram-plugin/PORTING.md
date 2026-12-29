@@ -51,8 +51,8 @@ cleanest port: same behaviour, and the JS API has `onIncoming`, `ui.confirm`, `u
 **Drawing over the client first goes to `alkugram_ui`.** A plugin that draws snow, confetti, hearts or a colour
 overlay on Android views ports to `set_particles`, `set_festive`, `set_flow` or `set_screen_filter` (iPhone 281+,
 Android 65+); one that flips client toggles (hide stories, seconds in time, tab order) ports to `set_options`, which
-only iPhone applies (Android accepts and ignores it). A plugin that restyles Android's Settings or chat list is better
-made as a skin (the `alkugram-skin` skill). Keep the original settings keys and map them to the new values,
+only iPhone applies (Android accepts and ignores it). A plugin that recolors the app on Android or restyles its Settings or
+chat list is better made as a skin (the `alkugram-skin` skill). Keep the original settings keys and map them to the new values,
 as `examples/atmospheric_snow_ios.plugin` does for the exteraGram NewYear Interface plugin. A plugin that keeps a
 foreground service or wake lock to stay alive ports to `keep_alive` (JS `AlkuGram.keepAlive`).
 

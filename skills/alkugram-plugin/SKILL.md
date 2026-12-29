@@ -18,8 +18,9 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 
 ## Workflow
 
-1. **Look of Android's Settings or chat list?** A request to change how those two screens look on Android is a skin
-   (`.alkuskin`), not a plugin: use the `alkugram-skin` skill.
+1. **Look of the app on Android?** A request to change colors, message bubbles, the chat background, the font or tab icons of
+   AlkuGram on Android, or the layout of its Settings and chat list, is a skin (`.alkuskin`), not a plugin: use the
+   `alkugram-skin` skill.
 2. **Check the client first.** Search `CLIENT_FEATURES.md` for the request. If a native feature already does it,
    tell the user where it is (the iOS and Android paths) and stop, unless they still want a plugin.
 3. **Clarify the behaviour.** Find out:
@@ -64,7 +65,7 @@ Read `PLUGIN_API.md` before writing code, and use only what it lists.
 ## Platform limits to remember
 
 - **One API on both platforms:** iPhone and Android run the same JS and Python API (checked against iPhone 336 and
-  Android 69). The iPhone App Store build has no plugins at all.
+  Android 70). The iPhone App Store build has no plugins at all.
 - **Log with `console.log`:** `AlkuGram.log` exists only on Android and throws on iPhone.
 - **Muted chats:** `onIncoming` gets their messages on Android and on iPhone 328+. iPhone reports only the
   active account.

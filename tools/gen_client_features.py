@@ -4,7 +4,7 @@ Usage: python3 tools/gen_client_features.py ~/channel-nav-bot
 The catalog is the same list @AlkuHelperbot and alkugram.lol show, so the skill knows what the client already does.
 
 The catalog lags behind the clients, so the tables below correct it from the clients' own sources (iPhone build 336,
-Android build 69): the Android AlkuGram menu is split into the same pages as on iPhone, several iPhone features are now
+Android build 70): the Android AlkuGram menu is split into the same pages as on iPhone, several iPhone features are now
 on Android too, and newer features are missing. Once the catalog itself carries these, empty the tables.
 """
 import sys
@@ -114,15 +114,16 @@ EXTRA = {
          "Deleted and Edited ▸ Deleted Messages in Storage (331+)", None),
     ],
     "look": [
-        ("Skins", "A skin replaces the look of Settings and of the chat list's rows: Built-in, iOS, or an "
-         "imported `.alkuskin` file. Create copies the current skin to edit on a computer; hold a card to export or "
-         "delete it. Skins aren't plugins: the `alkugram-skin` skill writes them. Choosing iOS is the same setting as "
-         "“iOS design”.", None, "Settings ▸ Appearance ▸ Skin (Built-in skin: Settings ▸ Chat Settings ▸ Skin), 69+"),
+        ("Skins", "Built-in, iOS, or an imported `.alkuskin` file. A skin changes the layout of Settings and of the chat "
+         "list's rows and, from build 70, the look of the whole app: colors of the light and dark theme, message bubbles, "
+         "chat background, corners, glass, font and tab icons. Create copies the chosen skin and opens an editor (70+); "
+         "hold a card to edit, export or delete it. Skins aren't plugins: the `alkugram-skin` skill writes them. Choosing "
+         "iOS is the same setting as “iOS design”.", None, "Settings ▸ Appearance ▸ Skin (Built-in skin: Settings ▸ Chat Settings ▸ Skin), 69+"),
         ("Change the profile photo", "Set or change your photo right on the appearance screen.",
          "Settings ▸ Change Profile Photo", "Settings ▸ Appearance (Built-in skin: Chat Settings) ▸ Change Profile Photo, "
          "69+"),
-        ("Highest refresh rate", "The app asks for the screen's fastest mode, such as 120 or 144 Hz. No setting.",
-         None, "✓ (69+)"),
+        ("Frame Rate", "Auto (the system chooses), Highest, or one of the screen's rates, such as 120 or 144 Hz.",
+         None, "AlkuGram ▸ Appearance ▸ Frame Rate, 70+"),
     ],
     "background": [
         ("Push notifications via the relay", "Notifications through AlkuGram's push relay, or a relay of your own; "
@@ -158,7 +159,7 @@ lines = [
     "Deleted and Edited, Chats, Media and Sound, TON, Gifts and Numbers, Appearance, Block All Members (iPhone 307+ also",
     "Dynamic Island). Plugins and Report a Problem stay on the first screen; on Android so do Background Activity and",
     "Push Notifications. “—” means the platform doesn't have the feature yet; “331+” is the first build that has it.",
-    "Checked against iPhone build 336 and Android build 69.",
+    "Checked against iPhone build 336 and Android build 70.",
     "",
     "On Android the paths depend on the skin. The iOS skin has no AlkuGram row in Settings (only the logo in Chats opens",
     "it), but Settings itself has Background Activity, LARP, Bottom Bar and Restore Conversations. The Built-in skin",

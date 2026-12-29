@@ -8,9 +8,10 @@ Write [AlkuGram](https://t.me/alkugram) plugins and skins with an AI assistant.
   the API it holds `CLIENT_FEATURES.md` (everything the client already does natively, with the settings path on iOS
   and Android) and `PORTING.md` (moving exteraGram / Android plugins to AlkuGram), so the assistant needs no client
   source code.
-- **`skills/alkugram-skin/`**: a second skill, for skins (`.alkuskin`): how Settings and the chat list look in AlkuGram for
-  Android, build 69 and later. It has the package format, a guide to the Loom language, two example skins and a script
-  that checks and packs a skin.
+- **`skills/alkugram-skin/`**: a second skill, for skins (`.alkuskin`) of AlkuGram for Android: colors, bubbles, chat
+  background, font and tab icons of the whole app (build 70 and later), and the layout of Settings and the chat list
+  (build 69 and later). It has the package format, a guide to the Loom language, three example skins and a script that
+  checks and packs a skin.
 - **`examples/`**: working plugins: *Keep Reply* keeps the reply bar after sending in groups; *NewYear Interface*
   (`atmospheric_snow_ios.plugin`) and *Interface Lab* show the `alkugram_ui` interface effects; *Audius Music*
   (`audius_music.plugin`) connects a music service to the Telegram player and *Player Theme* (`player_theme.js`)
@@ -22,6 +23,7 @@ Write [AlkuGram](https://t.me/alkugram) plugins and skins with an AI assistant.
 
 | Client | Build | Added |
 |---|---|---|
+| Android | 70 | No plugin API changes. Skins now change the look of the whole app and can be made in the app itself (see [Skins](#skins)). |
 | Android | 69 | No plugin API changes since build 65. New in the client: skins for Settings and the chat list, a separate format with its own skill (see [Skins](#skins)). |
 | iPhone | 311–336 | `onIncoming` also gets messages from muted chats (328+). Loom screens draw more views: sliders, segments, pickers, charts, long lists, web images. The App Store build has no plugins. |
 | Android | 65 | Same plugin API as iPhone, now with the music player (`AlkuGram.player` / `alkugram_player`: services, search, queues, sending tracks, login, events, controls, player style and buttons; no bottom-bar service tabs yet), Loom screens (`AlkuGram.ui.openLoom` / `settingsLoom`, a subset of the renderer), `alkugram_ui` effects (particles, screen filter, flow, NewYear snow; JS `AlkuGram.ui.set…`; `set_options` ignored), background keep-alive (`AlkuGram.keepAlive` / `keep_alive`), `AlkuGram.log`, Python `hashlib`, dict headers in `requests`, `\/` and `\uXXXX` in JSON. Supergroups are `chat.type` `"channel"`, `onIncoming` gets muted chats, a cancelled send clears the composer, tapping a `.js` / `.plugin` file opens the install dialog. Client features: settings split into pages as on iPhone, plus the new Android features in `CLIENT_FEATURES.md`. |
@@ -69,10 +71,11 @@ as `name.js` or `name.plugin` and install it in AlkuGram in one of two ways:
 
 ## Skins
 
-Ask: “make an AlkuGram skin with small chat rows and a green accent”. The assistant writes the pages, checks them and packs
-a `.alkuskin` file. Send it to the phone, then Settings ▸ Appearance ▸ Skin ▸ Import (with the Built-in skin the screen is
-called Chat Settings). Skins work on Android only, change Settings and the rows of the chat list, and can't reach messages
-or the network.
+Ask: “make a dark violet AlkuGram skin with gradient bubbles” or “make an AlkuGram skin with small chat rows and a green
+accent”. The assistant writes the skin, checks it and packs a `.alkuskin` file. Send it to the phone, then Settings ▸ Appearance ▸ Skin ▸ Import (with the Built-in skin the screen is
+called Chat Settings). Skins work on Android only and can't reach messages or the network. Colors, bubbles, the chat background, the font and
+tab icons need build 70; the layout of Settings and of chat rows works from build 69. Without an assistant: *Create* on the
+same screen opens an editor (build 70 and later).
 
 By hand, with Python 3.8 or later:
 

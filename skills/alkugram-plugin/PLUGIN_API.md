@@ -3,7 +3,7 @@
 This is the reference for writing AlkuGram plugins, for people and for AI agents (ChatGPT, Claude and others): give
 this file to the assistant together with your task. It describes everything a plugin can use, so no client source
 code is needed. iPhone and Android run the same API, so one plugin file works on both. Checked against iPhone build
-336 and Android build 69. A note such as “iPhone 328+” names the first build that has something; no note means every
+336 and Android build 70. A note such as “iPhone 328+” names the first build that has something; no note means every
 13.5 iPhone build and Android 65+. **The App Store build for iPhone has no plugins at all** (nor Loom, music services
 or keep-alive).
 
@@ -285,8 +285,9 @@ and audio aren't drawn on either platform.
 - **No local or browser APIs:** no file system, no DOM, no `require`/`import`.
 - **Network:** `fetch` is the only network API. There is no `XMLHttpRequest` and no WebSocket.
 - **Client data:** no access to other accounts, keys or the client's own settings.
-- **Client screens:** a plugin can't change the client's own screens. (On Android the look of Settings and the chat list
-  can be changed by a skin, a separate `.alkuskin` file; the `alkugram-skin` skill writes those.) Its own screens can be
+- **Client screens:** a plugin can't change the client's own screens. (On Android the app's colors and
+  the look of Settings and the chat list can be changed by a skin, a separate `.alkuskin` file; the `alkugram-skin` skill
+  writes those.) Its own screens can be
   written in Loom (above: iPhone 294+, Android 65+). It can also turn on the native interface effects (`AlkuGram.ui`
   effects, see `alkugram_ui` in section 2).
 

@@ -3,8 +3,11 @@
 Loom looks like SwiftUI and isn't: expect the first guess to be wrong, and compile after every change. The compiler stops
 at the first mistake and usually says what to write instead.
 
-The full reference, for exactly the version in the app (commit `2629f76`, MIT, Telegram):
-https://github.com/TelegramMessenger/loom-rs/tree/2629f7629b4c42e68063b8ef37b1c508663f6666/manual/reference/language
+The full reference, for exactly the version in the app since build 70 (engine 35, commit `a6a0e2f`, MIT, Telegram):
+https://github.com/TelegramMessenger/loom-rs/tree/a6a0e2f5fe340fbb8d957f76aa40f8be8737c182/manual/reference/language
+
+A page for build 69 (`engine` 24) can't use what came later: `env.rtl`, `layoutDirection`, `flipsForRightToLeft`,
+`backdrop`, `onMove`, `ticks`, `scroll.toRow`. The compiler doesn't warn about these.
 
 ## A page
 

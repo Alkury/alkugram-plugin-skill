@@ -1,0 +1,26 @@
+{
+  "id": "sakura",
+  "name": "Sakura",
+  "version": 1,
+  "engine": 35,
+  "screens": [],
+  "style": {
+    "light": {
+      "accent": "#D6457B",
+      "background": "#FBEFF3",
+      "card": "#FFFFFF",
+      "bubbleOut": ["#E8608F", "#C2559E"],
+      "wallpaper": ["#FAD4E0", "#F7E3D4", "#E9D3F2", "#FBE9EF"]
+    },
+    "dark": {
+      "accent": "#FF7FAA",
+      "background": "#1A1116",
+      "card": "#271A21",
+      "bubbleIn": "#33232C",
+      "bubbleOut": ["#A83E6B", "#7A3C86"],
+      "wallpaper": ["#1F1219", "#2C1A2B", "#23141F", "#341C2A"]
+    },
+    "bubbleRadius": 17,
+    "glass": { "opacity": 70, "border": true }
+  }
+}
